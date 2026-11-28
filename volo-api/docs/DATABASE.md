@@ -41,6 +41,7 @@ PostgreSQL with two categories of tables:
 | created_at | TIMESTAMPTZ | |
 | updated_at | TIMESTAMPTZ | |
 | deleted_at | TIMESTAMPTZ | Soft delete |
+| settings | JSONB | Synced preferences (mic_mode, wake_word, language, theme). Added by migration 003; default `{}` |
 
 ### credentials
 
@@ -142,6 +143,7 @@ starts, unless `VOLO_AUTO_MIGRATE=false`.
 |------|-------------|
 | 001_initial.sql | Full schema + seed data |
 | 002_macros.sql | Custom voice-command macros |
+| 003_user_settings.sql | `users.settings` JSONB column for synced preferences |
 
 To add a migration: create `NNN_description.sql` (next number, lowercase, `[a-z0-9_]`). Rules: never edit an
 applied file; avoid `CREATE INDEX CONCURRENTLY` and other statements that cannot run inside a transaction; keep

@@ -156,7 +156,8 @@ func (s *smoke) run(allowWildcard bool) {
 	switch {
 	case err != nil:
 		s.fail("POST /command", err.Error())
-	case status != http.StatusOK:
+	// The API answers 201 Created (it records the command); accept 200 too.
+	case status != http.StatusOK && status != http.StatusCreated:
 		s.fail("POST /command", fmt.Sprintf("HTTP %d: %s", status, trunc(body)))
 	case json.Unmarshal(body, &cmd) != nil || cmd.Data.Action != "open-and-play":
 		s.fail("POST /command", fmt.Sprintf("want action open-and-play, got %q (%s)", cmd.Data.Action, trunc(body)))
@@ -194,6 +195,8 @@ func (s *smoke) run(allowWildcard bool) {
 		}
 	}
 
+	s.checkSettingsRoundTrip()
+
 	for _, path := range []string{"/api/v1/settings", "/api/v1/suggestions", "/api/v1/macros"} {
 		st, b, err := s.do("GET", path, s.token, nil, nil)
 		switch {
@@ -204,6 +207,42 @@ func (s *smoke) run(allowWildcard bool) {
 		default:
 			s.pass("GET " + path + " -> 200")
 		}
+	}
+}
+
+// checkSettingsRoundTrip writes settings and reads them back. It exists because a missing
+// users.settings column (no migration created it) made /settings return 500 on a fresh
+// database while every other check passed.
+func (s *smoke) checkSettingsRoundTrip() {
+	status, body, err := s.do("PUT", "/api/v1/settings", s.token,
+		map[string]string{"mic_mode": "once", "language": "de-AT"}, nil)
+	switch {
+	case err != nil:
+		s.fail("PUT /settings", err.Error())
+		return
+	case status != http.StatusOK:
+		s.fail("PUT /settings", fmt.Sprintf("HTTP %d: %s", status, trunc(body)))
+		return
+	}
+
+	status, body, err = s.do("GET", "/api/v1/settings", s.token, nil, nil)
+	var got struct {
+		Data struct {
+			MicMode  string `json:"mic_mode"`
+			Language string `json:"language"`
+		} `json:"data"`
+	}
+	switch {
+	case err != nil:
+		s.fail("GET /settings after PUT", err.Error())
+	case status != http.StatusOK:
+		s.fail("GET /settings after PUT", fmt.Sprintf("HTTP %d: %s", status, trunc(body)))
+	case json.Unmarshal(body, &got) != nil:
+		s.fail("GET /settings after PUT", "invalid JSON")
+	case got.Data.MicMode != "once" || got.Data.Language != "de-AT":
+		s.fail("GET /settings after PUT", fmt.Sprintf("saved settings not returned: %s", trunc(body)))
+	default:
+		s.pass("PUT then GET /settings -> round trip")
 	}
 }
 

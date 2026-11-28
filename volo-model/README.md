@@ -2,6 +2,34 @@
 
 ML training pipeline for the Volo intent classifier. Fine-tunes DistilBERT for voice command classification, exports to ONNX for the Go backend.
 
+## Quick Start (no Docker — Windows/macOS/Linux)
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scriptsctivate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install transformers datasets accelerate onnx onnxruntime pandas numpy scikit-learn pyyaml tqdm
+
+cd volo-model
+python scripts/prepare_dataset.py   # SNIPS download is optional; falls back to custom examples
+python scripts/train.py             # ~2 min on CPU for the default dataset
+python scripts/export_onnx.py       # fp32 + int8 ONNX, verifies parity with PyTorch
+
+# install into the API (the .onnx is gitignored)
+cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx
+```
+
+`export_onnx.py` fails loudly if the ONNX output does not match PyTorch, and drops the int8 model if
+it disagrees with fp32 on the eval set. Verify the Go side with the real model:
+
+```bash
+cd ../volo-api
+export VOLO_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so   # or onnxruntime.dll
+CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
+```
+
+> Note: the default dataset is small and templated, so the 100% eval accuracy it reports is not a
+> real-world measure. Add real voice-command transcripts to `data/` and retrain before relying on it.
+
 ## Quick Start (Docker — recommended)
 
 From the project root:

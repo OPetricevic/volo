@@ -34,3 +34,4 @@ Thumbs.db
 /volo-model/models/onnx-export/
 /volo-model/models/onnx-quantized/
 /volo-model/models/*.onnx
+/volo-model/data/

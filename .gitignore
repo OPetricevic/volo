@@ -26,6 +26,7 @@ Thumbs.db
 
 # Electron
 /volo-desktop/release/
+/volo-extension/release/
 
 # ML model files (generated via training pipeline, see volo-api/docs/ML_TRAINING.md)
 /volo-api/models/*.onnx

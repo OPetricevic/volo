@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite build --watch --mode development",
         "build": "tsc && vite build",
+        "package": "npm run build && node scripts/package.mjs",
         "preview": "vite preview",
         "test": "vitest run",
         "test:watch": "vitest"
@@ -22,6 +23,7 @@
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^4.4.1",
+        "adm-zip": "^0.6.1",
         "autoprefixer": "^10.4.21",
         "jsdom": "^29.1.1",
         "postcss": "^8.5.4",

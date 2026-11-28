@@ -81,7 +81,7 @@ make clean    # Full reset (removes data)
 - **Instant Execution** — Commands execute in <10ms locally, no round-trip needed
 - **Pattern Learning** — Learns your habits, surfaces frequent commands faster
 - **Cross-Platform** — Browser extension (Chrome/Edge/Opera) + Desktop app (Windows)
-- **Privacy First** — Voice processing and AI run locally on your machine
+- **Privacy First** — AI chat runs locally on your machine (Ollama); speech-to-text uses your browser's built-in service. See [PRIVACY.md](PRIVACY.md)
 - **Offline-First** — Works without internet, syncs when connected
 
 ## Architecture

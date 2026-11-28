@@ -10,6 +10,7 @@ Outputs:
 """
 
 import json
+import math
 import numpy as np
 from pathlib import Path
 
@@ -40,7 +41,6 @@ TRAINING_ARGS = {
     "per_device_eval_batch_size": 64,
     "learning_rate": 3e-5,
     "weight_decay": 0.01,
-    "warmup_ratio": 0.1,
     "eval_strategy": "epoch",
     "save_strategy": "epoch",
     "load_best_model_at_end": True,
@@ -50,6 +50,7 @@ TRAINING_ARGS = {
     "fp16": torch.cuda.is_available(),
 }
 
+WARMUP_RATIO = 0.1  # fraction of total steps used for LR warmup
 MAX_LENGTH = 64  # Max tokens (voice commands are short)
 
 
@@ -131,8 +132,12 @@ def main():
 
     # Training
     print("Starting training...\n")
+    # warmup_ratio was removed in transformers 5; an explicit int works on 4.x and 5.x.
+    steps_per_epoch = math.ceil(len(train_dataset) / TRAINING_ARGS["per_device_train_batch_size"])
+    total_steps = steps_per_epoch * TRAINING_ARGS["num_train_epochs"]
     training_args = TrainingArguments(
         output_dir=str(OUTPUT_DIR),
+        warmup_steps=int(total_steps * WARMUP_RATIO),
         **TRAINING_ARGS,
     )
 

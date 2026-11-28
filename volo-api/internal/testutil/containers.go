@@ -2,8 +2,6 @@ package testutil
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"testing"
 	"time"
 
@@ -13,6 +11,8 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"github.com/volo/volo-api/internal/migrate"
+	"github.com/volo/volo-api/migrations"
 )
 
 // TestDB holds a test Postgres container and connection pool.
@@ -27,49 +27,17 @@ type TestRedis struct {
 	Container testcontainers.Container
 }
 
-// SetupPostgres spins up an ephemeral Postgres container, runs migrations, and returns a pool.
+// SetupPostgres spins up an ephemeral Postgres container, applies ALL migrations with the
+// same runner the API uses at startup, and returns a pool. Tests therefore see the real
+// schema (an earlier version applied only 001_initial.sql, which hid a missing column).
 func SetupPostgres(t *testing.T) *TestDB {
 	t.Helper()
-	ctx := context.Background()
+	db := SetupEmptyPostgres(t)
 
-	// Read migration file
-	migrationPath, err := findMigrationFile()
-	if err != nil {
-		t.Fatalf("failed to find migration file: %v", err)
+	if _, err := migrate.Run(context.Background(), db.Pool, migrations.FS); err != nil {
+		t.Fatalf("failed to apply migrations: %v", err)
 	}
-
-	container, err := postgres.Run(ctx,
-		"postgres:16-alpine",
-		postgres.WithDatabase("volo_test"),
-		postgres.WithUsername("test"),
-		postgres.WithPassword("test"),
-		postgres.WithInitScripts(migrationPath),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).
-				WithStartupTimeout(30*time.Second),
-		),
-	)
-	if err != nil {
-		t.Fatalf("failed to start postgres container: %v", err)
-	}
-
-	connStr, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		t.Fatalf("failed to get connection string: %v", err)
-	}
-
-	pool, err := pgxpool.New(ctx, connStr)
-	if err != nil {
-		t.Fatalf("failed to connect to test database: %v", err)
-	}
-
-	t.Cleanup(func() {
-		pool.Close()
-		container.Terminate(ctx)
-	})
-
-	return &TestDB{Pool: pool, Container: container}
+	return db
 }
 
 // SetupEmptyPostgres spins up an ephemeral Postgres container with NO schema applied
@@ -142,24 +110,4 @@ func SetupRedis(t *testing.T) *TestRedis {
 	})
 
 	return &TestRedis{Client: client, Container: container}
-}
-
-// findMigrationFile locates the migration SQL file relative to the test.
-func findMigrationFile() (string, error) {
-	// Try common relative paths from test directories
-	paths := []string{
-		"../../migrations/001_initial.sql",
-		"../../../migrations/001_initial.sql",
-		"migrations/001_initial.sql",
-	}
-
-	for _, p := range paths {
-		if _, err := os.Stat(p); err == nil {
-			return p, nil
-		}
-	}
-
-	// Try absolute from project root
-	cwd, _ := os.Getwd()
-	return "", fmt.Errorf("migration file not found (cwd: %s)", cwd)
 }

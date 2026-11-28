@@ -18,13 +18,15 @@ const extOrigin = "chrome-extension://pabajllokeehmijokaoflbbfibfmhiga"
 // fakeAPI is a minimal stand-in for the Volo API: the REAL CORS middleware wrapped
 // around handlers that follow the documented contract. Knobs inject failures.
 type fakeAPI struct {
-	cors          []string // VOLO_CORS_ORIGINS
-	wrongAction   bool
-	dropHistory   bool
-	healthyAfter  int32 // health returns 503 until this many calls were made
-	healthCalls   atomic.Int32
-	noAuthEnforce bool
-	history       []string
+	cors           []string // VOLO_CORS_ORIGINS
+	wrongAction    bool
+	dropHistory    bool
+	healthyAfter   int32 // health returns 503 until this many calls were made
+	healthCalls    atomic.Int32
+	noAuthEnforce  bool
+	brokenSettings bool // /settings answers 500 (like the missing-column bug)
+	settings       map[string]string
+	history        []string
 }
 
 func (f *fakeAPI) handler() http.Handler {
@@ -62,7 +64,7 @@ func (f *fakeAPI) handler() http.Handler {
 		if f.wrongAction {
 			action = "search"
 		}
-		write(w, 200, map[string]any{"data": map[string]any{"action": action, "confidence": 0.9}})
+		write(w, 201, map[string]any{"data": map[string]any{"action": action, "confidence": 0.9}})
 	})
 	mux.HandleFunc("/api/v1/history", func(w http.ResponseWriter, r *http.Request) {
 		if !authed(r) {
@@ -77,7 +79,29 @@ func (f *fakeAPI) handler() http.Handler {
 		}
 		write(w, 200, map[string]any{"data": map[string]any{"commands": cmds}})
 	})
-	for _, p := range []string{"/api/v1/settings", "/api/v1/suggestions", "/api/v1/macros"} {
+	mux.HandleFunc("/api/v1/settings", func(w http.ResponseWriter, r *http.Request) {
+		if !authed(r) {
+			write(w, 401, nil)
+			return
+		}
+		if f.brokenSettings {
+			write(w, 500, map[string]any{"error": map[string]any{"code": "SETTINGS_FETCH_FAILED"}})
+			return
+		}
+		if f.settings == nil {
+			f.settings = map[string]string{"mic_mode": "always", "language": "en-US"}
+		}
+		if r.Method == http.MethodPut {
+			var in map[string]string
+			b, _ := io.ReadAll(r.Body)
+			json.Unmarshal(b, &in)
+			for k, v := range in {
+				f.settings[k] = v
+			}
+		}
+		write(w, 200, map[string]any{"data": f.settings})
+	})
+	for _, p := range []string{"/api/v1/suggestions", "/api/v1/macros"} {
 		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
 			if !authed(r) {
 				write(w, 401, nil)
@@ -136,6 +160,14 @@ func TestDetectsWrongIntent(t *testing.T) {
 	s.run(true)
 	if s.failed == 0 {
 		t.Fatal("wrong action must fail the smoke test")
+	}
+}
+
+func TestDetectsBrokenSettings(t *testing.T) {
+	s := newSmoke(t, &fakeAPI{cors: []string{"*"}, brokenSettings: true}, "")
+	s.run(true)
+	if s.failed < 2 { // PUT /settings and the plain GET /settings both fail
+		t.Fatalf("a 500 from /settings must fail the smoke test, failed=%d", s.failed)
 	}
 }
 

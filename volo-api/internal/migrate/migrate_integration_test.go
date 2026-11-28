@@ -2,6 +2,7 @@ package migrate_test
 
 import (
 	"context"
+	"io/fs"
 	"reflect"
 	"sync"
 	"testing"
@@ -10,6 +11,21 @@ import (
 	"github.com/volo/volo-api/internal/testutil"
 	"github.com/volo/volo-api/migrations"
 )
+
+// allMigrations lists the embedded migration file names in order (so these tests keep
+// working as new migrations are added).
+func allMigrations(t *testing.T) []string {
+	t.Helper()
+	entries, err := fs.ReadDir(migrations.FS, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
 
 func tableExists(t *testing.T, db *testutil.TestDB, name string) bool {
 	t.Helper()
@@ -49,7 +65,7 @@ func TestRunOnEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"001_initial.sql", "002_macros.sql"}
+	want := allMigrations(t)
 	if !reflect.DeepEqual(applied, want) {
 		t.Fatalf("applied %v, want %v", applied, want)
 	}
@@ -78,7 +94,10 @@ func TestRunAdoptsHandBuiltDatabase(t *testing.T) {
 	db := testutil.SetupEmptyPostgres(t)
 	ctx := context.Background()
 
-	for _, f := range []string{"001_initial.sql", "002_macros.sql"} {
+	// Hand-apply every migration except the newest one: that simulates a database that is
+	// one release behind and must get exactly the missing migration applied.
+	all := allMigrations(t)
+	for _, f := range all[:len(all)-1] {
 		body, err := migrations.FS.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -92,11 +111,11 @@ func TestRunAdoptsHandBuiltDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("adoption failed: %v", err)
 	}
-	if len(applied) != 0 {
-		t.Fatalf("nothing should be re-applied, got %v", applied)
+	if want := all[len(all)-1:]; !reflect.DeepEqual(applied, want) {
+		t.Fatalf("only the newest migration should run, got %v want %v", applied, want)
 	}
-	if got := versions(t, db); !reflect.DeepEqual(got, []string{"001_initial.sql", "002_macros.sql"}) {
-		t.Fatalf("tracked %v", got)
+	if got := versions(t, db); !reflect.DeepEqual(got, all) {
+		t.Fatalf("tracked %v, want %v", got, all)
 	}
 }
 
@@ -124,7 +143,7 @@ func TestConcurrentRunnersAreSafe(t *testing.T) {
 			t.Fatalf("concurrent runner failed: %v", err)
 		}
 	}
-	if got := versions(t, db); len(got) != 2 {
-		t.Fatalf("expected exactly 2 tracked versions, got %v", got)
+	if got := versions(t, db); len(got) != len(allMigrations(t)) {
+		t.Fatalf("expected exactly %d tracked versions, got %v", len(allMigrations(t)), got)
 	}
 }

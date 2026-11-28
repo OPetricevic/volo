@@ -6,11 +6,13 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  net,
   shell,
 } from "electron";
 import { join } from "path";
 import { OllamaManager } from "./ollama";
 import { initAutoUpdater } from "./updater";
+import { performApiRequest, validateApiRequest, type FetchFn } from "./apiProxy";
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -153,6 +155,18 @@ ipcMain.on("window:close", () => {
 // Open external links
 ipcMain.on("open-external", (_e, url: string) => {
   shell.openExternal(url);
+});
+
+// Volo API calls for the renderer. The UI is served from file://, so direct browser fetches would be
+// blocked by CORS; the main process makes them instead and only for validated requests to the
+// API origin baked in at build time (see electron.vite.config.ts).
+ipcMain.handle("api:request", async (_e, raw: unknown) => {
+  try {
+    const req = validateApiRequest(raw);
+    return await performApiRequest(__VOLO_API_URL__, req, net.fetch.bind(net) as unknown as FetchFn);
+  } catch (err) {
+    return { status: 0, body: err instanceof Error ? err.message : "request failed" };
+  }
 });
 
 // Ollama status

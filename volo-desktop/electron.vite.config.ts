@@ -38,7 +38,13 @@ export default defineConfig(({ mode }) => {
   return {
     main: {
       // Baked into the main process so a staging build can never auto-update from production.
-      define: { __VOLO_CHANNEL__: JSON.stringify(mode) },
+      define: {
+        __VOLO_CHANNEL__: JSON.stringify(mode),
+        // Same default as src/renderer/config.ts: local API in dev, placeholder otherwise.
+        __VOLO_API_URL__: JSON.stringify(
+          env.VITE_API_URL || (mode === "development" ? "http://localhost:8080" : "https://api.volo.yourdomain.com")
+        ),
+      },
       build: {
         rollupOptions: {
           input: resolve(__dirname, "src/main/index.ts"),

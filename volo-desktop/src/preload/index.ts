@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { ApiRequest, ApiResult } from "../main/apiProxy";
 
 /**
  * Preload script — exposes safe IPC methods to the renderer.
@@ -12,6 +13,9 @@ contextBridge.exposeInMainWorld("volo", {
 
   // External links
   openExternal: (url: string) => ipcRenderer.send("open-external", url),
+
+  // Volo API (made by the main process: no CORS, restricted to the configured API)
+  apiRequest: (req: ApiRequest) => ipcRenderer.invoke("api:request", req) as Promise<ApiResult>,
 
   // Ollama
   getOllamaStatus: () => ipcRenderer.invoke("ollama:status") as Promise<boolean>,
@@ -30,6 +34,7 @@ export type VoloAPI = {
   maximize: () => void;
   close: () => void;
   openExternal: (url: string) => void;
+  apiRequest: (req: ApiRequest) => Promise<ApiResult>;
   getOllamaStatus: () => Promise<boolean>;
   installOllama: () => Promise<{ success: boolean; error?: string }>;
   onActivateVoice: (callback: () => void) => () => void;

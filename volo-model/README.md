@@ -5,7 +5,7 @@ ML training pipeline for the Volo intent classifier. Fine-tunes DistilBERT for v
 ## Quick Start (no Docker — Windows/macOS/Linux)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scriptsctivate
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv/Scripts/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install transformers datasets accelerate onnx onnxruntime pandas numpy scikit-learn pyyaml tqdm
 

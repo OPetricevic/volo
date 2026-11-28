@@ -22,6 +22,9 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [ ] Publish the model: `.\scripts\model-checksum.ps1`, then run the `gh release create model-v1 ...` command it prints (the deploy fails without it, on purpose)
 - [ ] GitHub environments `dev` + `production` (production: add required reviewers): variables `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`, `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`, `SMOKE_ORIGIN`; secrets `ORACLE_SSH_KEY`, `ORACLE_KNOWN_HOSTS` (details in the OracleHost guide, "Workflow Reference")
 - [ ] Staging server env: explicit `CORS_ALLOWED_ORIGINS` including `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`
+- [ ] **DNS:** the staging and production API hostnames already have Caddy routes on the server but returned NXDOMAIN; add A records pointing at the VM
+- [ ] **GHCR access:** after the first image push, set the `volo-api` package to Public (GitHub > Packages > Package settings), or `docker login ghcr.io` on the server with a read-only token. Without one of these `deploy-oracle-app` fails at `docker pull`
+- [ ] The server is **ARM64**; CI builds `linux/arm64` on `ubuntu-24.04-arm` runners (free because the repo is public)
 
 ### Deploy
 - [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)

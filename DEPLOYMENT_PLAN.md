@@ -49,7 +49,7 @@ Staging rules: separate database, Redis namespace/DB, JWT secret and Resend/Goog
 - **Not verifiable from this PC (needs GitHub):** the workflows themselves (structure-checked locally only; `actionlint` was not run), the Docker image build, and the Postgres integration tests. **First push should be to a branch/PR so `ci.yml` runs before anything deploys.**
 - **Exit:** CI green on a PR; `docker build` succeeds in CI; migrations apply on an empty DB (verified in CI with the integration tests).
 
-### Phase 1 — Provision staging _(you; OracleHost admin)_
+### Phase 1 — Provision staging _(you; OracleHost admin)_ — **slot, DB, env file and Caddy route already exist (see §8); remaining: DNS, GHCR access, GitHub environment**
 - [ ] App slot `volo-dev`: env file under `/etc/apps/volo-dev/`, DB `volo_dev`, Redis, port, deploy user
 - [ ] DNS + Caddy route for `api-staging.<domain>` (and `staging.<domain>` for the frontend)
 - [ ] GitHub environment `dev`: vars `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID=volo-dev`, `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`; secret `ORACLE_SSH_KEY`
@@ -107,3 +107,23 @@ Go/no-go checklist:
 - The desktop NSIS installer and portable build shared one file name (`Volo-Setup-<v>.exe`), so the portable overwrote the installer, and `latest.yml` (the auto-update feed) pointed at it. Separate artifact names now.
 - electron-builder auto-generates an update feed from the git remote even with `--publish never`; staging builds now set `publish: null` explicitly.
 - Default `VOLO_CORS_ORIGINS=*` answers `Access-Control-Allow-Origin: *`; the smoke test fails on that unless told otherwise, so staging/prod must list explicit origins.
+
+## 8. Server state (inspected read-only, 2026-11-28)
+
+Live host details (IP, user, ports, domains) are deliberately **not** recorded here: this repo is public.
+
+| Check | Result |
+|---|---|
+| Reachable / up | Yes, 30 weeks uptime (not reclaimed as idle) |
+| Architecture | **aarch64 (ARM64)**, 2 vCPU, 11 GB RAM, ~36 GB disk free |
+| Platform pieces | Docker, native Postgres 16, Redis, Caddy all running; `deploy-oracle-app` installed |
+| Volo slots | `volo` and `volo-dev` slots, env files, Caddy routes, DBs and DB roles **already provisioned** (June); never deployed (`:bootstrap` image placeholder, nothing listening) |
+| Env files | Contain every variable the API reads (checked by key name only; values not read) |
+| Databases | Exist but have **0 tables** -> first start applies migrations via the new runner |
+| DNS | Both Volo API hostnames returned **NXDOMAIN** from the local resolver -> A records still needed |
+| GHCR access | Server is **not logged in** to ghcr.io and anonymous pull is denied |
+| Other tenants | Two `physio-tracker` apps share the host (don't disturb: shared Postgres/Redis/Caddy) |
+
+Consequences already handled in code: CI/deploy now build **linux/arm64** on a native ARM runner (an amd64 image would die with `exec format error`); the Docker image uses the aarch64 onnxruntime wheel automatically.
+
+Still needed (you): create DNS A records for the staging and production API hostnames; make the `volo-api` GHCR package **public** after its first push (simplest; avoids a token on the host) or run `docker login ghcr.io` on the server with a read-only token; confirm `CORS_ALLOWED_ORIGINS` / `APP_ENV` values in the two env files; consider whether the host-side `compose.yaml` should be refreshed from `volo-api/docker-compose.oracle.yml` (the server copy omits `VOLO_AUTO_MIGRATE`, which defaults to on, so it works as is).

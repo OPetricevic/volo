@@ -30,6 +30,7 @@ Thumbs.db
 
 # ML model files (generated via training pipeline, see volo-api/docs/ML_TRAINING.md)
 /volo-api/models/*.onnx
+/volo-api/models/*.sha256
 /volo-model/models/volo-intent/
 /volo-model/models/onnx-export/
 /volo-model/models/onnx-quantized/

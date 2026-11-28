@@ -13,7 +13,7 @@ _Written 2026-11-28. Builds on `volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md` (h
 | CI/CD | One workflow: manual **production** deploy to OracleHost. No tests on PRs, no staging job. |
 | Infra | Nothing provisioned from this repo's side (app slot, DB, domains, secrets). |
 
-## 2. Blockers found while planning (must fix before any deploy)
+## 2. Blockers found while planning (all fixed in Phase 0 — see below)
 
 1. **No migration runner.** Nothing applies `migrations/*.sql`; the dev compose file only mounts `001_initial.sql`, and `002_macros.sql` is applied by hand. A fresh staging DB would be empty and the API would fail. → build a startup/`-migrate` runner (tracked in `schema_migrations`, advisory-locked).
 2. **Clients can't target staging.** `volo-extension/src/shared/api.ts` has `API_BASE = "http://localhost:8080/api/v1"`. → build-time `VITE_API_URL` for extension (desktop already has it), plus `build:staging` scripts.
@@ -39,14 +39,15 @@ Staging rules: separate database, Redis namespace/DB, JWT secret and Resend/Goog
 
 ## 4. Phases
 
-### Phase 0 — Make the code deployable _(Claude can do all of it, no accounts needed)_
-- [ ] Migration runner + tests (embed `migrations/`, run on startup behind `VOLO_AUTO_MIGRATE`, default on for staging)
-- [ ] `VITE_API_URL` for the extension; `build:staging` / `build:production` scripts for extension + desktop
-- [ ] CI workflow: PR checks; staging deploy job on push to `main`; production job stays manual with `image_tag` input (also gives **rollback** = redeploy an older SHA)
-- [ ] Fetch the ONNX model from a Release asset in the workflow; fail loudly (not silently) if missing in staging/prod
-- [ ] Staging smoke-test script (`scripts/smoke.ps1`/`.sh`): health → register device → command → history → settings; non-zero exit on failure, run by CI after deploy
-- [ ] Stable manifest `key` for the staging extension; document the resulting extension ID
-- **Exit:** CI green on a PR; `docker build` succeeds in CI; migrations apply on an empty DB (verified in CI with a Postgres service container).
+### Phase 0 — Make the code deployable — **code done 2026-11-28; CI not yet run on GitHub**
+- [x] Migration runner + tests (`internal/migrate`, embedded SQL, `VOLO_AUTO_MIGRATE` default on, adopts hand-built DBs, advisory lock). Unit-tested with a fake store; **real-Postgres tests exist but have not run yet** (no Docker here — CI will run them)
+- [x] `VITE_API_URL` for extension + desktop; `build:staging` / `build:release` (and `package:*`) refuse to build without an HTTPS, non-localhost URL
+- [x] CI: `ci.yml` (PR/main checks); deploy workflow: staging on push to `main`, manual production (main only, environment approval), rollback via `image_tag`
+- [x] Model fetched from a GitHub Release in the deploy workflow with SHA-256 verification; missing model fails the deploy (`scripts/model-checksum.ps1` prepares it)
+- [x] Smoke test `volo-api/cmd/smoke` (health → CORS → device → 401 checks → command → history → settings/suggestions/macros), runs in the deploy workflow
+- [x] Stable staging extension ID `pabajllokeehmijokaoflbbfibfmhiga` (manifest `key` only in staging builds; release builds must not have one); desktop staging builds install side by side and never auto-update
+- **Not verifiable from this PC (needs GitHub):** the workflows themselves (structure-checked locally only; `actionlint` was not run), the Docker image build, and the Postgres integration tests. **First push should be to a branch/PR so `ci.yml` runs before anything deploys.**
+- **Exit:** CI green on a PR; `docker build` succeeds in CI; migrations apply on an empty DB (verified in CI with the integration tests).
 
 ### Phase 1 — Provision staging _(you; OracleHost admin)_
 - [ ] App slot `volo-dev`: env file under `/etc/apps/volo-dev/`, DB `volo_dev`, Redis, port, deploy user
@@ -99,3 +100,10 @@ Go/no-go checklist:
 | Model trained on ~440 templated examples | Rules still handle most traffic; treat ML as a fallback until retrained on real data |
 | Extension CORS/ID mismatch is easy to get wrong | Stable manifest `key` for staging; ID documented; smoke test sends the extension `Origin` header |
 | Secrets leaking into Git/CI logs | `.env` gitignored, secrets only in GitHub environments/server env files, `gen-secrets.ps1` never prints values |
+
+## 7. Extra problems Phase 0 turned up (already fixed)
+
+- `volo-desktop/electron-vite.config.ts` was **never loaded**: electron-vite only reads `electron.vite.config.ts` (dot, not hyphen). Renamed; build output verified identical.
+- The desktop NSIS installer and portable build shared one file name (`Volo-Setup-<v>.exe`), so the portable overwrote the installer, and `latest.yml` (the auto-update feed) pointed at it. Separate artifact names now.
+- electron-builder auto-generates an update feed from the git remote even with `--publish never`; staging builds now set `publish: null` explicitly.
+- Default `VOLO_CORS_ORIGINS=*` answers `Access-Control-Allow-Origin: *`; the smoke test fails on that unless told otherwise, so staging/prod must list explicit origins.

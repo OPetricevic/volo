@@ -398,7 +398,7 @@ Files: `.github/workflows/ci.yml` (PR/main checks) and `.github/workflows/deploy
 Per-environment GitHub **variables** (`dev` and `production`): `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`
 (`volo-dev` / `volo`), `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`, `SMOKE_ORIGIN` (the browser origin the
 smoke test uses for its CORS check, e.g. `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga` for staging; leave
-empty to skip CORS checks). Optional repo variable: `MODEL_RELEASE_TAG` (default `model-v1`).
+empty to skip CORS checks). Optional repo variable: `MODEL_RELEASE_TAG` (default `model-0.1.0`).
 
 **Secrets:** `ORACLE_SSH_KEY`; recommended `ORACLE_KNOWN_HOSTS` (output of `ssh-keyscan -H <host>` taken from a
 trusted machine, so the workflow pins the host key instead of trusting it on first contact).
@@ -408,7 +408,7 @@ trusted machine, so the workflow pins the host key instead of trusting it on fir
 `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`), `APP_ENV` (`staging`/`production`). Migrations run
 automatically at startup (`VOLO_AUTO_MIGRATE`, default on).
 
-**Model:** the deploy fails if release `model-v1` is missing. Create the checksum and see the exact publish command with
+**Model:** the deploy fails if release `model-0.1.0` is missing. Create the checksum and see the exact publish command with
 `.\scripts\model-checksum.ps1`, then run the printed `gh release create ...` yourself.
 
 The smoke test (`volo-api/cmd/smoke`) is also runnable by hand:

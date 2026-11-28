@@ -13,7 +13,8 @@
   .\scripts\model-checksum.ps1 -Tag model-v2
 #>
 param(
-    [string]$Tag = "model-v1",
+    # Pre-1.0 versioning: releases are 0.x and marked --prerelease until Volo is ready for 1.0.0.
+    [string]$Tag = "model-0.1.0",
     [string]$ModelDir = (Join-Path (Split-Path $PSScriptRoot -Parent) "volo-api\models")
 )
 
@@ -35,6 +36,6 @@ Write-Host "SHA-256:  $hash"
 Write-Host "Wrote:    $sumFile"
 Write-Host ""
 Write-Host "To publish it for CI (run this yourself; it uploads to GitHub):"
-Write-Host "  gh release create $Tag `"$model`" `"$sumFile`" --title `"Intent model $Tag`" --notes `"DistilBERT intent classifier (int8 ONNX). SHA-256 $hash`""
+Write-Host "  gh release create $Tag `"$model`" `"$sumFile`" --prerelease --title `"Intent model $Tag`" --notes `"DistilBERT intent classifier (int8 ONNX). SHA-256 $hash`""
 Write-Host ""
 Write-Host "The deploy workflow downloads release '$Tag' by default (override with the MODEL_RELEASE_TAG repo variable)."

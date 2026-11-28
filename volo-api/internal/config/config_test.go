@@ -65,3 +65,29 @@ func TestSplitEnv_MultipleOrigins(t *testing.T) {
 		t.Errorf("result[2] = %q, want http://localhost:3000", result[2])
 	}
 }
+
+func TestLoad_AutoMigrate(t *testing.T) {
+	cases := map[string]bool{
+		"":      true, // default on
+		"true":  true,
+		"1":     true,
+		"TRUE":  true,
+		"false": false,
+		"0":     false,
+		"No":    false,
+		"off":   false,
+		"maybe": true, // unrecognised -> default
+	}
+	for in, want := range cases {
+		os.Unsetenv("AUTO_MIGRATE")
+		if in == "" {
+			os.Unsetenv("VOLO_AUTO_MIGRATE")
+		} else {
+			os.Setenv("VOLO_AUTO_MIGRATE", in)
+		}
+		if got := Load().AutoMigrate; got != want {
+			t.Errorf("VOLO_AUTO_MIGRATE=%q -> %v, want %v", in, got, want)
+		}
+	}
+	os.Unsetenv("VOLO_AUTO_MIGRATE")
+}

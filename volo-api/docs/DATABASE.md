@@ -128,13 +128,24 @@ Unique constraint: `(user_id, pattern_type, value)`
 
 ## Migrations
 
-Located in `migrations/`. Run sequentially on startup.
+SQL files live in `migrations/` (embedded into the binary) and are applied by `internal/migrate` when the API
+starts, unless `VOLO_AUTO_MIGRATE=false`.
+
+- Applied versions are tracked in the `schema_migrations` table; each file runs in its own transaction.
+- A Postgres advisory lock serialises concurrent starts (rolling deploys).
+- A database built by hand with the old `psql` workflow (001/002 already present, nothing tracked) is **adopted**:
+  those files are recorded, not re-run.
+- A failing migration aborts startup (the process exits non-zero, so the deploy health check fails and the
+  previous image keeps running / can be rolled back).
 
 | File | Description |
 |------|-------------|
 | 001_initial.sql | Full schema + seed data |
+| 002_macros.sql | Custom voice-command macros |
 
-To add a new migration: create `002_description.sql` with ALTER/CREATE statements.
+To add a migration: create `NNN_description.sql` (next number, lowercase, `[a-z0-9_]`). Rules: never edit an
+applied file; avoid `CREATE INDEX CONCURRENTLY` and other statements that cannot run inside a transaction; keep
+changes backward compatible for one release so a rollback to the previous image still works.
 
 ## Indexes
 

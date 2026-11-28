@@ -13,8 +13,10 @@ import (
 	"github.com/volo/volo-api/internal/config"
 	"github.com/volo/volo-api/internal/handler"
 	"github.com/volo/volo-api/internal/middleware"
+	"github.com/volo/volo-api/internal/migrate"
 	"github.com/volo/volo-api/internal/repository"
 	"github.com/volo/volo-api/internal/service"
+	"github.com/volo/volo-api/migrations"
 
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
@@ -57,6 +59,20 @@ func main() {
 		os.Exit(1)
 	}
 	slog.Info("connected to database")
+
+	// Schema migrations. The OracleHost deploy has no separate migrate step, so the API
+	// applies pending migrations itself before serving. Disable with VOLO_AUTO_MIGRATE=false.
+	if cfg.AutoMigrate {
+		migCtx, cancelMig := context.WithTimeout(context.Background(), 2*time.Minute)
+		if _, err := migrate.Run(migCtx, pool, migrations.FS); err != nil {
+			cancelMig()
+			slog.Error("database migration failed", "error", err)
+			os.Exit(1)
+		}
+		cancelMig()
+	} else {
+		slog.Warn("auto-migrate disabled (VOLO_AUTO_MIGRATE=false): schema is not being managed")
+	}
 
 	// Redis
 	rdb := redis.NewClient(&redis.Options{

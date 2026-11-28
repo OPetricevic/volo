@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 type Config struct {
 	Port               string
@@ -18,6 +21,8 @@ type Config struct {
 	ResendAPIKey       string
 	ResetPasswordURL   string
 	VerifyEmailURL     string
+	// AutoMigrate applies pending SQL migrations at startup (VOLO_AUTO_MIGRATE, default true).
+	AutoMigrate bool
 }
 
 func Load() *Config {
@@ -37,7 +42,20 @@ func Load() *Config {
 		ResendAPIKey:       getEnvAny([]string{"VOLO_RESEND_API_KEY", "RESEND_API_KEY"}, ""),
 		ResetPasswordURL:   getEnvAny([]string{"VOLO_RESET_PASSWORD_URL", "RESET_PASSWORD_URL"}, "http://localhost:5173/reset"),
 		VerifyEmailURL:     getEnvAny([]string{"VOLO_VERIFY_EMAIL_URL", "VERIFY_EMAIL_URL"}, "http://localhost:5173/verify"),
+		AutoMigrate:        envBool([]string{"VOLO_AUTO_MIGRATE", "AUTO_MIGRATE"}, true),
 	}
+}
+
+// envBool reads a boolean env var. Accepts 1/true/yes/on and 0/false/no/off
+// (case-insensitive); anything else, or unset, yields fallback.
+func envBool(keys []string, fallback bool) bool {
+	switch strings.ToLower(strings.TrimSpace(getEnvAny(keys, ""))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return fallback
 }
 
 func getEnv(key, fallback string) string {

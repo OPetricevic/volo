@@ -15,6 +15,7 @@ import { initAutoUpdater } from "./updater";
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let ollamaManager: OllamaManager;
+let isQuitting = false;
 
 // Single instance lock
 const gotLock = app.requestSingleInstanceLock();
@@ -40,12 +41,12 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("window-all-closed", (e: Event) => {
-  // Don't quit — stay in tray
-  e.preventDefault();
+app.on("window-all-closed", () => {
+  // Don't quit — stay in tray (having a listener prevents the default quit)
 });
 
 app.on("before-quit", () => {
+  isQuitting = true;
   globalShortcut.unregisterAll();
   ollamaManager?.stop();
 });
@@ -82,7 +83,7 @@ function createWindow() {
 
   // Minimize to tray instead of closing
   mainWindow.on("close", (e) => {
-    if (!app.isQuitting) {
+    if (!isQuitting) {
       e.preventDefault();
       mainWindow?.hide();
     }

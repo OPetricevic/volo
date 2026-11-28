@@ -5,7 +5,8 @@ describe("config", () => {
   it("default API URL is production", () => {
     const DEFAULT_API_URL = "https://api.volo.yourdomain.com";
     // In production, VITE_API_URL is undefined, so it falls back to default
-    const apiUrl = undefined || DEFAULT_API_URL;
+    const envUrl = undefined as string | undefined;
+    const apiUrl = envUrl || DEFAULT_API_URL;
     expect(apiUrl).toBe("https://api.volo.yourdomain.com");
     expect(apiUrl.startsWith("https://")).toBe(true);
   });

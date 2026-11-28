@@ -5,7 +5,9 @@
 
 // In production builds, this is the deployed API URL.
 // In development, electron-vite injects VITE_API_URL from .env
-const DEFAULT_API_URL = "https://api.volo.yourdomain.com";
+// `npm run dev` talks to a local API; plain production-mode builds keep the placeholder.
+// Staging/release builds (npm run package:staging|release) require VITE_API_URL and fail without it.
+const DEFAULT_API_URL = import.meta.env.DEV ? "http://localhost:8080" : "https://api.volo.yourdomain.com";
 
 export const config = {
   apiUrl: import.meta.env.VITE_API_URL || DEFAULT_API_URL,

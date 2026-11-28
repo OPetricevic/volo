@@ -14,6 +14,9 @@ services:
       - VOLO_LOG_LEVEL=info
       - VOLO_GOOGLE_CLIENT_ID=${VOLO_GOOGLE_CLIENT_ID:-}
       - VOLO_GOOGLE_CLIENT_SECRET=${VOLO_GOOGLE_CLIENT_SECRET:-}
+      - VOLO_RESEND_API_KEY=${VOLO_RESEND_API_KEY:-}
+      - VOLO_RESET_PASSWORD_URL=${VOLO_RESET_PASSWORD_URL:-}
+      - VOLO_VERIFY_EMAIL_URL=${VOLO_VERIFY_EMAIL_URL:-}
     depends_on:
       postgres:
         condition: service_healthy

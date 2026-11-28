@@ -7,14 +7,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // ModelParser uses a fine-tuned DistilBERT ONNX model for intent classification.
 // It's the fallback when the rule-based parser has low confidence.
 //
-// NOTE: ONNX Runtime integration is platform-specific.
-// On platforms without the runtime, the model parser is disabled gracefully.
-// The actual ONNX inference is implemented in model_parser_onnx.go (Linux only).
+// NOTE: ONNX Runtime integration is opt-in via the `onnx` build tag.
+// Without it (default) the model parser is disabled gracefully (onnx_stub.go).
+// The real inference lives in onnx_runtime.go.
 type ModelParser struct {
 	vocab    map[string]int64
 	labels   []string
@@ -25,6 +26,7 @@ type ModelParser struct {
 	sepID    int64
 	loaded   bool
 	modelDir string
+	session  any // ONNX session state; set by initOnnxSession (build tag `onnx`)
 }
 
 // ModelConfig matches the model-config.json exported by the training pipeline.
@@ -132,11 +134,10 @@ func (mp *ModelParser) Parse(transcript string) *Result {
 	}
 }
 
-// tokenize converts text to token IDs using simplified WordPiece.
+// tokenize converts text to token IDs using BERT-style tokenization:
+// lowercase, split on whitespace and punctuation, then greedy longest-match
+// WordPiece ("##" continuation pieces). Output is padded/truncated to maxLen.
 func (mp *ModelParser) tokenize(text string) ([]int64, []int64) {
-	text = strings.ToLower(strings.TrimSpace(text))
-	words := strings.Fields(text)
-
 	ids := make([]int64, mp.maxLen)
 	mask := make([]int64, mp.maxLen)
 
@@ -144,17 +145,18 @@ func (mp *ModelParser) tokenize(text string) ([]int64, []int64) {
 	mask[0] = 1
 	pos := 1
 
-	for _, word := range words {
+	for _, word := range basicTokenize(text) {
+		for _, id := range mp.wordPiece(word) {
+			if pos >= mp.maxLen-1 {
+				break
+			}
+			ids[pos] = id
+			mask[pos] = 1
+			pos++
+		}
 		if pos >= mp.maxLen-1 {
 			break
 		}
-		if id, ok := mp.vocab[word]; ok {
-			ids[pos] = id
-		} else {
-			ids[pos] = mp.unkID
-		}
-		mask[pos] = 1
-		pos++
 	}
 
 	if pos < mp.maxLen {
@@ -163,6 +165,64 @@ func (mp *ModelParser) tokenize(text string) ([]int64, []int64) {
 	}
 
 	return ids, mask
+}
+
+// basicTokenize lowercases and splits on whitespace, separating punctuation
+// into its own tokens (matches BERT's BasicTokenizer for plain ASCII input).
+func basicTokenize(text string) []string {
+	text = strings.ToLower(strings.TrimSpace(text))
+	var tokens []string
+	var cur strings.Builder
+	flush := func() {
+		if cur.Len() > 0 {
+			tokens = append(tokens, cur.String())
+			cur.Reset()
+		}
+	}
+	for _, r := range text {
+		switch {
+		case unicode.IsSpace(r):
+			flush()
+		case unicode.IsPunct(r) || unicode.IsSymbol(r):
+			flush()
+			tokens = append(tokens, string(r))
+		default:
+			cur.WriteRune(r)
+		}
+	}
+	flush()
+	return tokens
+}
+
+// wordPiece splits one word into vocabulary pieces. Unknown words map to [UNK].
+func (mp *ModelParser) wordPiece(word string) []int64 {
+	runes := []rune(word)
+	if len(runes) > 100 {
+		return []int64{mp.unkID}
+	}
+	var out []int64
+	start := 0
+	for start < len(runes) {
+		end := len(runes)
+		found := int64(-1)
+		for end > start {
+			piece := string(runes[start:end])
+			if start > 0 {
+				piece = "##" + piece
+			}
+			if id, ok := mp.vocab[piece]; ok {
+				found = id
+				break
+			}
+			end--
+		}
+		if found < 0 {
+			return []int64{mp.unkID}
+		}
+		out = append(out, found)
+		start = end
+	}
+	return out
 }
 
 func (mp *ModelParser) loadVocab(path string) error {

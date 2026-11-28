@@ -1,16 +1,10 @@
 # TODO — Volo
 
-## In Progress
-
-- [ ] Desktop: Settings view needs update to match new sidebar style
-
----
-
 ## UI / Visual
 
-- [ ] Desktop: Settings view needs update to match new sidebar style
-- [ ] Desktop: History view needs update to match new style
-- [ ] Landing page: responsive polish (mobile nav, mockup scaling)
+- [x] Desktop: Settings view restyled to match Macros/sidebar style
+- [x] Desktop: History view restyled to match Macros/sidebar style
+- [x] Landing page: responsive polish (checked at 375px: no overflow, nav + mockups OK)
 - [ ] Landing page: real copy review (headlines, descriptions)
 - [ ] Icons: real app icon design (extension + desktop) — replace placeholders
 

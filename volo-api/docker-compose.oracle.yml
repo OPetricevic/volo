@@ -29,6 +29,7 @@ services:
       VOLO_VERIFY_EMAIL_URL: ${VOLO_VERIFY_EMAIL_URL:-}
       VOLO_ENVIRONMENT: ${APP_ENV:-production}
       VOLO_MODEL_PATH: ${VOLO_MODEL_PATH:-/app/models}
+      VOLO_AUTO_MIGRATE: ${VOLO_AUTO_MIGRATE:-true}
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:${PORT}/api/health >/dev/null"]
       interval: 30s

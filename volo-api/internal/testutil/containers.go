@@ -72,6 +72,45 @@ func SetupPostgres(t *testing.T) *TestDB {
 	return &TestDB{Pool: pool, Container: container}
 }
 
+// SetupEmptyPostgres spins up an ephemeral Postgres container with NO schema applied
+// (SetupPostgres pre-applies 001_initial.sql). Used to test the migration runner itself.
+func SetupEmptyPostgres(t *testing.T) *TestDB {
+	t.Helper()
+	ctx := context.Background()
+
+	container, err := postgres.Run(ctx,
+		"postgres:16-alpine",
+		postgres.WithDatabase("volo_test"),
+		postgres.WithUsername("test"),
+		postgres.WithPassword("test"),
+		testcontainers.WithWaitStrategy(
+			wait.ForLog("database system is ready to accept connections").
+				WithOccurrence(2).
+				WithStartupTimeout(30*time.Second),
+		),
+	)
+	if err != nil {
+		t.Fatalf("failed to start postgres container: %v", err)
+	}
+
+	connStr, err := container.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		t.Fatalf("failed to get connection string: %v", err)
+	}
+
+	pool, err := pgxpool.New(ctx, connStr)
+	if err != nil {
+		t.Fatalf("failed to connect to test database: %v", err)
+	}
+
+	t.Cleanup(func() {
+		pool.Close()
+		container.Terminate(ctx)
+	})
+
+	return &TestDB{Pool: pool, Container: container}
+}
+
 // SetupRedis spins up an ephemeral Redis container and returns a client.
 func SetupRedis(t *testing.T) *TestRedis {
 	t.Helper()

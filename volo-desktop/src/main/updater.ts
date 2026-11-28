@@ -1,37 +1,40 @@
-import { autoUpdater } from "electron";
 import { app } from "electron";
+import electronUpdater from "electron-updater";
+
+const { autoUpdater } = electronUpdater;
 
 /**
- * Auto-updater using Electron's built-in autoUpdater.
- * Checks GitHub Releases for new versions.
- * Downloads and installs on next app restart.
+ * Auto-updater using electron-updater (works with the NSIS installer that
+ * electron-builder produces). It reads latest.yml from the GitHub Release
+ * configured under `build.publish` in package.json.
+ * Updates download in the background and install when the app quits.
  */
 export function initAutoUpdater() {
   // Only in production (packaged app)
   if (!app.isPackaged) return;
 
-  const server = "https://update.electronjs.org";
-  const repo = "volo/volo-desktop"; // GitHub owner/repo
-  const url = `${server}/${repo}/${process.platform}-${process.arch}/${app.getVersion()}`;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
 
-  autoUpdater.setFeedURL({ url });
+  const check = () => {
+    autoUpdater.checkForUpdates().catch((err: Error) => {
+      console.error("[Updater] Check failed:", err.message);
+    });
+  };
 
-  // Check for updates every 4 hours
-  setInterval(() => {
-    autoUpdater.checkForUpdates();
-  }, 4 * 60 * 60 * 1000);
+  // Check on startup (after 10s delay to not block launch), then every 4 hours
+  setTimeout(check, 10_000);
+  setInterval(check, 4 * 60 * 60 * 1000);
 
-  // Check on startup (after 10s delay to not block launch)
-  setTimeout(() => {
-    autoUpdater.checkForUpdates();
-  }, 10_000);
-
-  autoUpdater.on("update-downloaded", () => {
-    // Will install on next restart
-    console.log("[Updater] Update downloaded, will install on restart");
+  autoUpdater.on("update-available", (info) => {
+    console.log("[Updater] Update available:", info.version);
   });
 
-  autoUpdater.on("error", (err) => {
+  autoUpdater.on("update-downloaded", (info) => {
+    console.log("[Updater] Update", info.version, "downloaded, will install on quit");
+  });
+
+  autoUpdater.on("error", (err: Error) => {
     console.error("[Updater] Error:", err.message);
   });
 }

@@ -1,54 +1,111 @@
 ; ─────────────────────────────────────────────────────────────
 ; Volo Desktop — NSIS Installer Custom Options
-; Downloads Ollama during install, then pulls Gemma 2B model.
-; Uses inetc plugin (bundled with electron-builder's NSIS).
+;
+; Adds an optional "Install Volo AI" checkbox to the installer.
+; When ticked, the installer downloads Ollama and pulls the Gemma 2B model.
+; Unticked: Volo installs without AI; chat can be enabled later
+; (the app offers to install Ollama from Settings).
+;
+; Silent installs (/S) skip the page and install AI unless /NOAI is passed.
+; Uses only standard NSIS plugins (nsDialogs, nsExec) and curl.exe, which
+; ships with Windows 10 1803+.
 ; ─────────────────────────────────────────────────────────────
 
+!include nsDialogs.nsh
+!include LogicLib.nsh
+!include FileFunc.nsh
+
+; Only declared in the installer pass: the separate uninstaller pass never uses
+; them and electron-builder treats NSIS warnings as errors.
+!ifndef BUILD_UNINSTALLER
+  Var VoloAiCheckbox
+  Var VoloAiChecked
+!endif
+
+!macro customInit
+  ; Default: install AI. Overridden by the checkbox page or /NOAI.
+  StrCpy $VoloAiChecked ${BST_CHECKED}
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/NOAI" $R1
+  ${IfNot} ${Errors}
+    StrCpy $VoloAiChecked ${BST_UNCHECKED}
+  ${EndIf}
+!macroend
+
+!macro customWelcomePage
+  !insertmacro MUI_PAGE_WELCOME
+
+  Function VoloAiPageCreate
+    !insertmacro MUI_HEADER_TEXT "Volo AI (optional)" "Chat with your browsing history using a local AI model."
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+
+    ${NSD_CreateCheckbox} 0 0 100% 12u "Install Volo AI (recommended)"
+    Pop $VoloAiCheckbox
+    ${If} $VoloAiChecked == ${BST_CHECKED}
+      ${NSD_Check} $VoloAiCheckbox
+    ${EndIf}
+
+    ${NSD_CreateLabel} 12u 16u 95% 48u "Downloads Ollama and the Gemma 2B model (about 2 GB, needs an internet connection) so you can ask questions about your browsing history. Everything runs on your PC - nothing leaves your machine.$\r$\n$\r$\nYou can skip this and enable AI later from Volo's Settings."
+    Pop $0
+
+    nsDialogs::Show
+  FunctionEnd
+
+  Function VoloAiPageLeave
+    ${NSD_GetState} $VoloAiCheckbox $VoloAiChecked
+  FunctionEnd
+
+  Page custom VoloAiPageCreate VoloAiPageLeave
+!macroend
+
 !macro customInstall
+  ${If} $VoloAiChecked != ${BST_CHECKED}
+    DetailPrint "Skipping Volo AI (not selected)."
+    Goto volo_ai_done
+  ${EndIf}
+
   ; ── Step 1: Check if Ollama is already installed ──
-  IfFileExists "$LOCALAPPDATA\Programs\Ollama\ollama.exe" ollama_exists 0
+  IfFileExists "$LOCALAPPDATA\Programs\Ollama\ollama.exe" volo_ollama_exists 0
 
   ; ── Step 2: Download Ollama installer ──
   DetailPrint "Downloading Volo AI engine (Ollama)..."
-  DetailPrint "This requires an internet connection."
-
-  inetc::get "https://ollama.com/download/OllamaSetup.exe" "$TEMP\OllamaSetup.exe" /END
+  nsExec::ExecToLog 'curl.exe -L -f -sS -o "$TEMP\OllamaSetup.exe" https://ollama.com/download/OllamaSetup.exe'
   Pop $0
-  StrCmp $0 "OK" +3
-    DetailPrint "Download failed ($0). AI features will need manual Ollama install."
-    Goto done
+  ${If} $0 != 0
+    DetailPrint "Download failed (code $0). Volo AI can be enabled later from Settings."
+    Goto volo_ai_done
+  ${EndIf}
 
   ; ── Step 3: Run Ollama installer silently ──
   DetailPrint "Installing Ollama..."
   ExecWait '"$TEMP\OllamaSetup.exe" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES' $0
   Delete "$TEMP\OllamaSetup.exe"
+  ${If} $0 != 0
+    DetailPrint "Ollama installer returned code $0. Continuing..."
+  ${EndIf}
 
-  IntCmp $0 0 +2
-    DetailPrint "Ollama install returned code $0. Continuing..."
-
-  ollama_exists:
+  volo_ollama_exists:
   DetailPrint "Ollama is installed."
 
-  ; ── Step 4: Wait for Ollama to be ready ──
-  DetailPrint "Starting Ollama..."
-  Sleep 3000
-
-  ; ── Step 5: Pull Gemma 2B model ──
-  DetailPrint "Downloading AI model (Gemma 2B ~1.6GB)..."
-  DetailPrint "This will take a few minutes. Please wait."
+  ; ── Step 4: Give the Ollama server a moment, then pull Gemma 2B ──
+  Sleep 5000
+  DetailPrint "Downloading AI model (Gemma 2B, ~1.6 GB). This can take a few minutes..."
   nsExec::ExecToLog '"$LOCALAPPDATA\Programs\Ollama\ollama.exe" pull gemma2:2b'
   Pop $0
-
-  StrCmp $0 "0" +3
+  ${If} $0 != 0
     DetailPrint "Model download returned code $0. Volo will retry on first launch."
-    Goto done
+  ${Else}
+    DetailPrint "AI model ready."
+  ${EndIf}
 
-  DetailPrint "AI model ready."
-
-  done:
+  volo_ai_done:
 !macroend
 
 !macro customUnInstall
   ; Don't remove Ollama — user may use it independently.
-  MessageBox MB_OK "Note: Ollama and AI models are not removed. Uninstall Ollama separately from Settings > Apps if desired."
+  MessageBox MB_OK "Note: Ollama and AI models are not removed. Uninstall Ollama separately from Settings > Apps if desired." /SD IDOK
 !macroend

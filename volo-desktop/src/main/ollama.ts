@@ -150,7 +150,7 @@ export class OllamaManager {
       await pipeline(Readable.fromWeb(res.body as never), createWriteStream(setupPath));
 
       await new Promise<void>((resolve, reject) => {
-        execFile(setupPath, ["/SILENT", "/NORESTART"], (error) => (error ? reject(error) : resolve()));
+        execFile(setupPath, ["/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"], (error) => (error ? reject(error) : resolve()));
       });
 
       if (!this.isInstalled()) {

@@ -170,16 +170,18 @@ Required action:
 
 ### 4. Decide the Linux ONNX story
 
-Current state:
+Current state (resolved in code):
 
-- `volo-api/internal/intent/onnx_stub.go` is a stub
-- `TODO.md` already notes Linux ONNX deployment work
+- `volo-api/Dockerfile` builds with `-tags onnx` on a glibc image and bundles `libonnxruntime.so` (v1.31.0),
+  extracted from the pip wheel for the build platform, so it works on both amd64 and arm64 hosts
+- the default `go build` still uses `onnx_stub.go` (ML disabled, rule-based parsing only)
 
-Required action if server-side ML inference is part of the first deploy:
+Still required if server-side ML inference is part of the first deploy:
 
-- implement the Linux ONNX runtime path
-- ensure the chosen library works for the target Linux architecture
-- ensure model artifacts are present in the deployed runtime
+- make sure `models/intent.onnx` exists at image build time (it is gitignored: train + export, see
+  `volo-model/README.md`, then copy it into `volo-api/models/` before `docker build`)
+- confirm in the startup logs: `ONNX model loaded successfully`; if you see
+  `ONNX model not found, ML fallback disabled` the API still works, using rules only
 
 If the first OracleHost deployment does not require ML inference, document that intentionally so the fallback behavior is explicit.
 

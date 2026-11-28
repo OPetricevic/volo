@@ -1,123 +1,76 @@
 # TODO — Volo
 
-## UI / Visual
+_Last synced with the code: 2026-11-28._
 
-- [x] Desktop: Settings view restyled to match Macros/sidebar style
-- [x] Desktop: History view restyled to match Macros/sidebar style
-- [x] Landing page: responsive polish (checked at 375px: no overflow, nav + mockups OK)
-- [ ] Landing page: real copy review (headlines, descriptions)
-- [ ] Icons: real app icon design (extension + desktop) — replace placeholders
+## Needs you (accounts, servers, a human at the machine)
 
----
+### Configuration (one-time)
+Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` and fills the JWT secret and Redis password.
 
-## Functional
+- [ ] Google OAuth: Google Cloud Console → enable Identity API → OAuth 2.0 credentials → `VOLO_GOOGLE_CLIENT_ID` + `VOLO_GOOGLE_CLIENT_SECRET`
+- [ ] Resend: create account, verify sending domain → `VOLO_RESEND_API_KEY` (password reset + email verification need it); set `VOLO_RESET_PASSWORD_URL` / `VOLO_VERIFY_EMAIL_URL` to the real site
+- [ ] Sentry: create Go project → `VOLO_SENTRY_DSN`
+- [ ] Domain: A records for `api.volo.yourdomain.com` + `volo.yourdomain.com` → VM IP; set `VITE_API_URL`/`DEFAULT_API_URL` in `volo-desktop/src/renderer/config.ts` and the extension's `API_BASE` to the real URL
+- [ ] Set `VOLO_CORS_ORIGINS` to the real origins (not `*`) and `VOLO_ENVIRONMENT=production`
+- [ ] Chrome Web Store developer account ($5) — listing copy + permission justifications are ready in `volo-extension/STORE_LISTING.md`
+- [ ] GitHub Releases: `build.publish` already points at `OPetricevic/volo`; publish with `GH_TOKEN` set (`npx electron-builder --win --publish always`)
+- [ ] Windows code signing certificate (without one, SmartScreen warns on the installer)
+- [ ] Prometheus + Grafana, Caddy + TLS, Postgres backup cron on the VM (see `volo-api/docs/DEPLOYMENT.md`)
 
-(all functional items complete)
+### Deploy
+- [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)
+- [ ] Deploy landing page — `volo-landing/vercel.json` is ready (or serve `dist/` from Caddy)
 
----
+### Manual testing
+- [ ] End-to-end: speak → extension → API → Postgres → verify history row (needs the stack running)
+- [ ] Desktop app with Ollama running (install Ollama, then use Settings/installer option)
+- [ ] Extension in Chrome: load `volo-extension/dist`, speak, verify
+- [ ] Run the load test against the real stack: `go run ./cmd/loadtest -users 100 -duration 30s` (in `volo-api`)
+- [ ] Test the installer end to end on a clean Windows machine/VM (optional-AI page, Ollama download, uninstall)
 
-## ML / AI
-
-- [ ] Run ML training (Docker: prepare_dataset → train → export_onnx)
-- [ ] Copy ONNX file to volo-api/models/intent.onnx + vocab + config
-- [ ] Deploy with ONNX Runtime on Linux (replace onnx_stub.go with real implementation)
-
-### ML Steps (requires Docker running)
-
-```bash
-# 1. Start the ML container
-docker compose -f docker-compose.dev.yml up -d model
-
-# 2. Prepare dataset (downloads SNIPS, generates custom examples, augments)
-docker compose -f docker-compose.dev.yml exec model python scripts/prepare_dataset.py
-
-# 3. Train DistilBERT (~10 min on CPU)
-docker compose -f docker-compose.dev.yml exec model python scripts/train.py
-
-# 4. Export to ONNX + quantize
-docker compose -f docker-compose.dev.yml exec model python scripts/export_onnx.py
-
-# 5. Copy model files to API
-cp volo-model/models/volo-intent-quantized.onnx volo-api/models/intent.onnx
-cp -r volo-model/models/tokenizer volo-api/models/tokenizer
-cp volo-model/models/model-config.json volo-api/models/model-config.json
-
-# 6. On Linux deployment: replace volo-api/internal/intent/onnx_stub.go
-#    with a real implementation using github.com/yalue/onnxruntime_go
-#    (stub exists because onnxruntime doesn't compile on Windows)
-
-# 7. Set env var and restart API
-# VOLO_MODEL_PATH=./models
-# docker compose restart volo-api
-```
+### Docs
+- [ ] Push `volo-docs` repo to GitHub + enable GitHub Pages; link it from the README
 
 ---
 
-## Infrastructure
+## Known gaps (found while building; decide when to fix)
 
-- [ ] Deploy to VM (see DEPLOYMENT.md for full guide)
-
----
-
-## Configuration (manual, one-time setup)
-
-- [ ] Google OAuth: Create project in Google Cloud Console → enable Identity API → create OAuth 2.0 credentials → set VOLO_GOOGLE_CLIENT_ID + VOLO_GOOGLE_CLIENT_SECRET in .env
-- [ ] Sentry: Create account at sentry.io → create Go project → copy DSN → set VOLO_SENTRY_DSN in .env
-- [ ] Domain: Point api.volo.yourdomain.com + volo.yourdomain.com to VM IP (A records)
-- [ ] JWT secret: Generate with `openssl rand -hex 32` → set VOLO_JWT_SECRET in .env
-- [ ] Redis password: Generate with `openssl rand -hex 16` → set VOLO_REDIS_PASSWORD in .env
-- [ ] Chrome Web Store: Create developer account ($5 one-time) for extension publishing
-- [ ] GitHub Releases: Set up repo for desktop auto-updater to pull from
-- [ ] Prometheus server: Add to VM docker-compose (see DEPLOYMENT.md)
-- [ ] Grafana: Add to VM docker-compose, create dashboards (see DEPLOYMENT.md)
-- [ ] Caddy + TLS: Configure reverse proxy on VM (see DEPLOYMENT.md Caddyfile)
-- [ ] Postgres backups: Set up cron job on VM (see DEPLOYMENT.md backups section)
-
----
-
-## Testing
-
-- [ ] End-to-end test: speak → extension → API → Postgres → verify
-- [ ] Desktop app: manual test with Ollama running
-- [ ] Extension: manual test in Chrome (load, speak, verify)
-- [ ] Load test API (100 concurrent users simulation)
-
----
-
-## Packaging / Release
-
-- [ ] Desktop: NSIS installer with optional Ollama checkbox
-- [ ] Desktop: code signing (Windows)
-- [ ] Extension: publish to Chrome Web Store (developer account needed)
-- [ ] Landing page: deploy to VM or Vercel
-
----
-
-## Documentation
-
-- [ ] Push `volo-docs` repo to GitHub + enable GitHub Pages
-- [ ] Link from main volo README to the docs site
+- [ ] **Account deletion is a soft delete** (`deleted_at`): email + command history stay in the DB forever. `PRIVACY.md` says so honestly; add a purge job (the schema already cascades `ON DELETE CASCADE` from `users`) before a public launch / for GDPR erasure.
+- [ ] **Model quality is unproven.** The shipped model was trained on ~440 templated examples (SNIPS download failed offline), so its 100% eval accuracy is meaningless. Collect real transcripts, retrain (`volo-model/README.md`), and re-run the Go ONNX tests.
+- [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
+- [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
+- [ ] Desktop Settings view isn't wired to anything yet: mic mode is local state only and the account buttons ("Sign in with Google", "Create Account") do nothing.
+- [ ] Desktop sidebar shows hard-coded demo conversations.
+- [ ] Windows builds with electron-builder need **Developer Mode** (or an elevated shell) for the code-signing tool cache to extract; locally use `-c.win.signAndEditExecutable=false` for unsigned test builds.
+- [ ] Landing page copy review (headlines, descriptions) — needs your voice.
 
 ---
 
 ## Done ✓
 
-- [x] Phase 1 — Extension (built, tested, 50 tests)
-- [x] Phase 2 — Go API (built, tested, 105+ tests)
+### This round
+- [x] Branding: new logo across extension/desktop/landing, shared microphone helper
+- [x] Desktop: Settings + History restyled to match the sidebar/Macros style
+- [x] Landing: responsive check at 375px (no overflow); Three.js hero lazy-loaded (732 kB → 233 kB main bundle); `vercel.json`
+- [x] Desktop: `OllamaManager.install()` implemented (was called but missing), all `tsc` errors fixed, install tests
+- [x] Real ONNX Runtime inference (`-tags onnx`), BERT WordPiece tokenizer in Go, tests verifying parity with HuggingFace tokens and Python predictions, concurrency-safe
+- [x] API Dockerfile: glibc + cgo build with bundled `libonnxruntime` (amd64/arm64)
+- [x] ML pipeline run locally without Docker: dataset → train → ONNX export (fp32 + int8, self-verifying; no `optimum`); `train.py` fixed for transformers 5
+- [x] Desktop installer: optional "Install Volo AI" checkbox page (silent installs: AI on unless `/NOAI`), no inetc plugin; **builds** (`Volo-Setup-0.1.0.exe` + `latest.yml`)
+- [x] Desktop auto-updater switched to `electron-updater` (the old Electron `autoUpdater` can't update NSIS installs); publish target set to the real repo
+- [x] Real app icon (`assets/icon.ico` multi-size 16–256 + `icon.png`) generated from the new logo
+- [x] `.env.example` (root + desktop), `scripts/gen-secrets.ps1`, Resend vars added to prod compose files
+- [x] Extension: `npm run package` → Web Store zip, `STORE_LISTING.md`, `PRIVACY.md`; README privacy claim corrected (browser speech service is not local)
+- [x] `cmd/loadtest` concurrent-user load tester (unit-tested) + docs
+
+### Earlier
+- [x] Phase 1 — Extension (built, tested)
+- [x] Phase 2 — Go API (built, tested)
 - [x] Phase 3 — ML pipeline scripts
 - [x] Phase 4 — Desktop app scaffold
 - [x] Phase 5 — Landing page
-- [x] Extension ↔ API wiring
-- [x] Sentry + Prometheus + validation middleware
-- [x] DECISIONS.md + all documentation
-- [x] Desktop UI: Discord palette + Codex layout
-- [x] Landing page: animated demo, interactive send
-- [x] Extension UI: updated to Discord palette
-- [x] Extension retry queue (9 tests)
-- [x] Google OAuth implementation (handler + service)
-- [x] Platform-grade tests (concurrency, auth validation, edge cases)
-- [x] Suggestions endpoint (frequency * recency scoring, top 10, 5 tests)
-- [x] Settings sync (GET/PUT /settings, JSONB storage, partial updates)
-- [x] Extension onboarding (welcome screen + mic permission chooser on first launch)
-- [x] Go ONNX integration (hybrid parser, model loader, tokenizer, stub for non-Linux, 5 tests)
-- [x] Prometheus metrics fully wired (RecordCommand, RecordRegistration, RecordRateLimitHit, RecordOllamaRequest)
+- [x] Extension ↔ API wiring, retry queue, onboarding, mic permission flow
+- [x] Sentry + Prometheus + validation middleware, all metrics wired
+- [x] Google OAuth, password reset, email verification, change password, delete account
+- [x] Suggestions endpoint, settings sync, macros
+- [x] DECISIONS.md + documentation

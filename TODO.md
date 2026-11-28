@@ -17,6 +17,12 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [ ] Windows code signing certificate (without one, SmartScreen warns on the installer)
 - [ ] Prometheus + Grafana, Caddy + TLS, Postgres backup cron on the VM (see `volo-api/docs/DEPLOYMENT.md`)
 
+### First CI run + staging wiring (see `DEPLOYMENT_PLAN.md` Phase 0/1)
+- [ ] Push to a **branch and open a PR first** so `ci.yml` runs (it is the first real test of the Docker image build and the Postgres/migration integration tests — none of that could run on this PC)
+- [ ] Publish the model: `.\scripts\model-checksum.ps1`, then run the `gh release create model-v1 ...` command it prints (the deploy fails without it, on purpose)
+- [ ] GitHub environments `dev` + `production` (production: add required reviewers): variables `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`, `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`, `SMOKE_ORIGIN`; secrets `ORACLE_SSH_KEY`, `ORACLE_KNOWN_HOSTS` (details in the OracleHost guide, "Workflow Reference")
+- [ ] Staging server env: explicit `CORS_ALLOWED_ORIGINS` including `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`
+
 ### Deploy
 - [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)
 - [ ] Deploy landing page — `volo-landing/vercel.json` is ready (or serve `dist/` from Caddy)
@@ -47,6 +53,13 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 ---
 
 ## Done ✓
+
+### Deployment prep (Phase 0)
+- [x] SQL migration runner (embedded, tracked, locked, adopts hand-built DBs), `VOLO_AUTO_MIGRATE`
+- [x] Extension + desktop: build-time `VITE_API_URL`, `build:staging` / `package:staging` / `package:release` with guards; staging extension ID fixed; staging desktop installs side by side, no auto-update
+- [x] `ci.yml` + deploy workflow (staging on push to main, manual production, rollback by image tag, model checksum, smoke test)
+- [x] `cmd/smoke` post-deploy check
+- [x] Fixed: desktop vite config was never loaded (wrong file name); installer/portable artifact name clash
 
 ### This round
 - [x] Branding: new logo across extension/desktop/landing, shared microphone helper

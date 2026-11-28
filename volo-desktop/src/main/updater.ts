@@ -13,6 +13,13 @@ export function initAutoUpdater() {
   // Only in production (packaged app)
   if (!app.isPackaged) return;
 
+  // Staging builds are installed side by side with production and must never pull
+  // production releases (they have no publish target either; this is belt and braces).
+  if (__VOLO_CHANNEL__ === "staging") {
+    console.log("[Updater] Disabled on the staging channel");
+    return;
+  }
+
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 

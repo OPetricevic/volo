@@ -11,8 +11,12 @@
         "preview": "electron-vite preview",
         "test": "vitest run",
         "test:watch": "vitest",
-        "package": "electron-builder",
-        "package:win": "electron-builder --win",
+        "package": "electron-builder --config electron-builder.config.cjs",
+        "package:win": "electron-builder --config electron-builder.config.cjs --win",
+        "package:staging": "node scripts/package.mjs staging",
+        "package:release": "node scripts/package.mjs release",
+        "build:staging": "electron-vite build --mode staging",
+        "build:release": "electron-vite build --mode release",
         "lint": "eslint src/"
     },
     "dependencies": {
@@ -34,41 +38,6 @@
         "typescript": "^5.8.3",
         "vite": "^6.3.5",
         "vitest": "^4.1.8"
-    },
-    "build": {
-        "appId": "com.volo.desktop",
-        "productName": "Volo",
-        "directories": {
-            "output": "release"
-        },
-        "win": {
-            "target": [
-                "nsis",
-                "portable"
-            ],
-            "icon": "assets/icon.ico",
-            "artifactName": "Volo-Setup-${version}.${ext}"
-        },
-        "nsis": {
-            "oneClick": false,
-            "allowToChangeInstallationDirectory": true,
-            "include": "installer/nsis-options.nsh",
-            "perMachine": false,
-            "createDesktopShortcut": true,
-            "createStartMenuShortcut": true,
-            "shortcutName": "Volo",
-            "deleteAppDataOnUninstall": false
-        },
-        "publish": {
-            "provider": "github",
-            "owner": "OPetricevic",
-            "repo": "volo",
-            "releaseType": "release"
-        },
-        "files": [
-            "out/**/*",
-            "package.json"
-        ]
     },
     "author": "OPetricevic",
     "license": "MIT",

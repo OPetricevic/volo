@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { config } from "../config";
+import voloLogo from "../assets/logo_transparent_white.png";
 
 interface Message {
   id: string;
@@ -57,7 +58,7 @@ export function ChatView() {
 
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: reply.trim() }]);
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "Volo AI is not available. Make sure Ollama is running locally.\n\nVoice commands still work — say \"Hey Volo\" followed by a command." }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: 'Volo AI is not available. Make sure Ollama is running locally.\n\nVoice commands still work - say "Hey Volo" followed by a command.' }]);
     }
 
     setLoading(false);
@@ -69,7 +70,7 @@ export function ChatView() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Messages — centered, max-width like ChatGPT */}
+      {/* Messages - centered, max-width like ChatGPT */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="max-w-[720px] mx-auto px-6 py-6">
           {messages.length === 0 && <EmptyState />}
@@ -91,7 +92,7 @@ export function ChatView() {
         </div>
       </div>
 
-      {/* Input — centered, prominent */}
+      {/* Input - centered, prominent */}
       <div className="border-t border-[var(--border)] bg-[var(--chat)]">
         <div className="max-w-[720px] mx-auto px-6 py-4">
           <div className="flex items-end bg-[var(--input)] rounded-xl px-4 py-3 border border-[var(--border)] focus-within:border-[rgba(255,255,255,0.1)] transition">
@@ -118,7 +119,7 @@ export function ChatView() {
             </button>
           </div>
           <p className="text-[11px] text-[var(--text-faint)] mt-2 text-center">
-            Volo can make mistakes · Ctrl+Shift+V for voice
+            Volo can make mistakes - Ctrl+Shift+V for voice
           </p>
         </div>
       </div>
@@ -129,8 +130,8 @@ export function ChatView() {
 function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-center">
-      <div className="w-12 h-12 rounded-full bg-[var(--accent)] flex items-center justify-center mb-4">
-        <span className="text-white text-lg font-bold">V</span>
+      <div className="mb-4">
+        <img src={voloLogo} alt="Volo" className="w-12 h-12 object-contain mx-auto" />
       </div>
       <h2 className="text-xl font-semibold text-[var(--text)] mb-2">How can I help?</h2>
       <p className="text-[14px] text-[var(--text-muted)] max-w-sm">
@@ -169,9 +170,11 @@ function MessageBlock({ message }: { message: Message }) {
 
 function VoloIcon() {
   return (
-    <div className="w-7 h-7 rounded-full bg-[var(--accent)] flex items-center justify-center shrink-0">
-      <span className="text-white text-[10px] font-bold">V</span>
-    </div>
+    <img
+      src={voloLogo}
+      alt="Volo"
+      className="w-7 h-7 object-contain shrink-0"
+    />
   );
 }
 
@@ -190,3 +193,5 @@ User: ${message}
 
 Volo:`;
 }
+
+

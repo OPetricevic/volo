@@ -1,11 +1,12 @@
 import { useState } from "react";
+import voloLogo from "../assets/logo_transparent_white.png";
 
 export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 px-4 pt-4">
-      {/* Floating glass panel — Raycast style */}
+      {/* Floating glass panel - Raycast style */}
       <nav
         className="max-w-[1200px] mx-auto rounded-2xl flex items-center justify-between px-6 sm:px-8 h-[60px] md:h-[68px]"
         style={{
@@ -18,9 +19,11 @@ export function Nav() {
       >
         {/* Logo */}
         <a href="#" className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-gradient-to-br from-sky-400 to-blue-600 rounded-lg flex items-center justify-center shadow-glow-sm">
-            <span className="text-white text-xs font-bold">V</span>
-          </div>
+          <img
+            src={voloLogo}
+            alt="Volo"
+            className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(255,255,255,0.18)]"
+          />
           <span className="font-semibold text-sm text-white/90">Volo</span>
         </a>
 
@@ -68,7 +71,7 @@ export function Nav() {
         </div>
       </nav>
 
-      {/* Mobile dropdown — also glass */}
+      {/* Mobile dropdown - also glass */}
       {open && (
         <div
           className="md:hidden max-w-[1200px] mx-auto mt-2 rounded-2xl px-6 py-5 flex flex-col gap-4"
@@ -95,3 +98,5 @@ export function Nav() {
     </div>
   );
 }
+
+

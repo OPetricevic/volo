@@ -1,5 +1,9 @@
-import { useState, useEffect } from "react";
-import { HeroBackground } from "./HeroBackground";
+import { useState, useEffect, lazy, Suspense } from "react";
+
+// Three.js is ~500 kB: load it after first paint so the headline renders immediately.
+const HeroBackground = lazy(() =>
+  import("./HeroBackground").then((m) => ({ default: m.HeroBackground }))
+);
 
 export function Hero() {
   const [loaded, setLoaded] = useState(false);
@@ -15,7 +19,9 @@ export function Hero() {
       <div
         className={`absolute inset-0 transition-opacity duration-[3000ms] ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
       >
-        <HeroBackground />
+        <Suspense fallback={null}>
+          <HeroBackground />
+        </Suspense>
       </div>
 
       {/* Vignette on top of WebGL — strong center darkening for text readability */}

@@ -1,7 +1,12 @@
 import { app } from "electron";
 import { join } from "path";
-import { existsSync } from "fs";
+import { existsSync, createWriteStream } from "fs";
+import { tmpdir } from "os";
+import { Readable } from "stream";
+import { pipeline } from "stream/promises";
 import { execFile, ChildProcess } from "child_process";
+
+const OLLAMA_INSTALLER_URL = "https://ollama.com/download/OllamaSetup.exe";
 
 /**
  * Manages the bundled Ollama instance for Volo AI chat.
@@ -120,6 +125,41 @@ export class OllamaManager {
       return data.models?.some((m: { name: string }) => m.name.includes("gemma"));
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Download the official Ollama installer and run it silently.
+   * Used when the user skipped the AI option in the Volo installer.
+   */
+  async install(): Promise<{ success: boolean; error?: string }> {
+    if (this.isInstalled()) {
+      await this.initialize();
+      return { success: true };
+    }
+    if (process.platform !== "win32") {
+      return { success: false, error: "Automatic install is only supported on Windows." };
+    }
+
+    const setupPath = join(tmpdir(), "OllamaSetup.exe");
+    try {
+      const res = await fetch(OLLAMA_INSTALLER_URL);
+      if (!res.ok || !res.body) {
+        return { success: false, error: `Download failed (HTTP ${res.status})` };
+      }
+      await pipeline(Readable.fromWeb(res.body as never), createWriteStream(setupPath));
+
+      await new Promise<void>((resolve, reject) => {
+        execFile(setupPath, ["/SILENT", "/NORESTART"], (error) => (error ? reject(error) : resolve()));
+      });
+
+      if (!this.isInstalled()) {
+        return { success: false, error: "Installer finished but Ollama was not found." };
+      }
+      await this.initialize();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : "Install failed" };
     }
   }
 

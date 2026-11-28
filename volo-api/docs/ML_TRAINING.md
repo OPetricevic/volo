@@ -152,15 +152,26 @@ docker compose -f docker-compose.dev.yml stop model
 
 ## Go Integration
 
-The model is loaded in `volo-api/internal/intent/model_parser.go` via `onnxruntime-go`.
+The model is loaded in `volo-api/internal/intent/model_parser.go`. Inference is behind a build tag:
 
-**Platform notes:**
-- **Linux:** Full ONNX Runtime integration (production deployment)
-- **Windows/macOS:** Uses `onnx_stub.go` — the model parser returns a zero-confidence result, letting the rule-based parser handle everything
+- **Default build** (`go build`, tests, dev): `onnx_stub.go` — ML fallback disabled, the rule-based parser handles everything.
+- **`-tags onnx`** (production Docker image): `onnx_runtime.go` — real inference via
+  [`yalue/onnxruntime_go`](https://github.com/yalue/onnxruntime_go). Needs `CGO_ENABLED=1` and the onnxruntime
+  shared library (version must match the binding: currently **1.31.0**).
 
-To enable on Linux, replace the stub with the real implementation and set:
+The production `Dockerfile` does all of this (glibc image — onnxruntime does not run on Alpine/musl — with the
+library extracted from the official pip wheel for the build platform, so amd64 and arm64 both work). Runtime env:
 ```bash
-VOLO_MODEL_PATH=./models
+VOLO_MODEL_PATH=/app/models
+VOLO_ONNXRUNTIME_LIB=/usr/local/lib/libonnxruntime.so   # set by the Dockerfile
+```
+
+The tokenizer is a Go implementation of BERT WordPiece (`basicTokenize` + `wordPiece`), tested to produce the same
+token IDs as the HuggingFace tokenizer, and the model I/O is `input_ids`/`attention_mask` → `logits`.
+
+To run the real-model tests locally:
+```bash
+CGO_ENABLED=1 VOLO_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so go test -tags onnx -run ONNX -v ./internal/intent
 ```
 
 ---

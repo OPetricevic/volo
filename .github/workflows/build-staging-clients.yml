@@ -1,0 +1,70 @@
+name: Build staging clients
+
+# Manual: builds the staging browser extension (zip) and the unsigned Windows desktop installer,
+# pointed at the staging API, and attaches them to the run as artifacts (kept 14 days).
+# Nothing is published or deployed. Download them from the run's Artifacts section.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Staging API base URL baked into the clients (https, not localhost)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Extension (staging zip)
+    runs-on: ubuntu-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: volo-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: volo-extension/package-lock.json
+      - run: npm ci
+      - name: Package (staging)
+        env:
+          VITE_API_URL: ${{ inputs.api_url != '' && inputs.api_url || format('https://{0}', vars.ORACLE_API_DOMAIN) }}
+        run: npm run package:staging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volo-extension-staging
+          path: volo-extension/release/volo-extension-staging-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  desktop:
+    name: Desktop (staging installer, unsigned)
+    runs-on: windows-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: volo-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: volo-desktop/package-lock.json
+      - run: npm ci
+      - name: Package (staging)
+        shell: bash
+        env:
+          VITE_API_URL: ${{ inputs.api_url != '' && inputs.api_url || format('https://{0}', vars.ORACLE_API_DOMAIN) }}
+        run: npm run package:staging -- -c.win.signAndEditExecutable=false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volo-desktop-staging
+          path: volo-desktop/release/Volo-Staging-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14

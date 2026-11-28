@@ -28,7 +28,7 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 
 ### Deploy
 - [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)
-- [ ] Deploy landing page — `volo-landing/vercel.json` is ready (or serve `dist/` from Caddy)
+- [ ] Deploy landing page — static `dist/` (Cloudflare Pages at `dev.volo…`, needs your account + DNS record; `vercel.json` if you choose Vercel). Its download buttons point at GitHub `releases/latest`, which has no desktop/extension release yet (404 until the first one)
 
 ### Manual testing
 - [ ] End-to-end: speak → extension → API → Postgres → verify history row (needs the stack running)
@@ -64,6 +64,10 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [x] `ci.yml` + deploy workflow (staging on push to main, manual production, rollback by image tag, model checksum, smoke test)
 - [x] `cmd/smoke` post-deploy check
 - [x] Fixed: desktop vite config was never loaded (wrong file name); installer/portable artifact name clash
+
+### Staging clients
+- [x] Staging extension (`Volo (Staging)`, fixed ID) and unsigned desktop installer (`Volo-Staging-Setup-0.1.0.exe`) built locally against the staging API; verified API URL baked in, no localhost
+- [x] `build-staging-clients.yml`: manual workflow that builds both on GitHub runners and attaches them to the run (nothing published)
 
 ### Desktop API connectivity (found by checking the desktop against the staging API)
 - [x] The desktop never authenticated: History/Macros/Chat context called protected endpoints with no token (always 401, hidden by demo fallbacks). Now `api.ts` registers an anonymous device once and sends the token (one re-register + retry on 401)

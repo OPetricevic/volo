@@ -31,92 +31,102 @@ export function SettingsView() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 max-w-2xl">
-      <h2 className="text-lg font-semibold text-[var(--text)] mb-6">Settings</h2>
-
-      {/* Microphone */}
-      <SettingsSection title="Microphone">
-        <div className="space-y-2">
-          <RadioOption
-            label="Always Listen"
-            description="Continuously listens for 'Hey Volo'"
-            checked={micMode === "always"}
-            onChange={() => setMicMode("always")}
-          />
-          <RadioOption
-            label="Click to Talk"
-            description="Activate with Ctrl+Shift+V or click the mic button"
-            checked={micMode === "once"}
-            onChange={() => setMicMode("once")}
-          />
-          <RadioOption
-            label="Off"
-            description="Voice disabled — text input only"
-            checked={micMode === "off"}
-            onChange={() => setMicMode("off")}
-          />
+    <div className="flex-1 overflow-y-auto">
+      {/* Header bar */}
+      <div className="sticky top-0 z-10 bg-[var(--chat)] border-b border-[var(--border)] px-6 py-4">
+        <div className="max-w-3xl">
+          <h2 className="text-[15px] font-semibold text-[var(--text)]">Settings</h2>
+          <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
+            Microphone, connections and your account
+          </p>
         </div>
-      </SettingsSection>
+      </div>
 
-      {/* Connection Status */}
-      <SettingsSection title="Connections">
-        <div className="space-y-3">
-          <StatusRow
-            label="Volo API"
-            status={apiStatus === "connected" ? "online" : apiStatus === "checking" ? "checking" : "offline"}
-          />
-          <StatusRow
-            label="Volo AI (Ollama)"
-            status={ollamaStatus === "running" ? "online" : ollamaStatus === "checking" ? "checking" : "offline"}
-          />
-          {ollamaStatus === "not-installed" && (
-            <p className="text-xs text-[var(--text-muted)] ml-6">
-              Volo AI is not installed. Reinstall Volo with the AI option enabled, or install Ollama manually.
-            </p>
-          )}
-        </div>
-      </SettingsSection>
+      <div className="px-6 py-5 max-w-3xl space-y-6">
+        {/* Microphone */}
+        <SettingsSection title="Microphone">
+          <div className="space-y-2">
+            <RadioOption
+              label="Always Listen"
+              description="Continuously listens for 'Hey Volo'"
+              checked={micMode === "always"}
+              onChange={() => setMicMode("always")}
+            />
+            <RadioOption
+              label="Click to Talk"
+              description="Activate with Ctrl+Shift+V or click the mic button"
+              checked={micMode === "once"}
+              onChange={() => setMicMode("once")}
+            />
+            <RadioOption
+              label="Off"
+              description="Voice disabled — text input only"
+              checked={micMode === "off"}
+              onChange={() => setMicMode("off")}
+            />
+          </div>
+        </SettingsSection>
 
-      {/* Account */}
-      <SettingsSection title="Account">
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center">
-              <span className="text-sm text-[var(--text-muted)]">U</span>
+        {/* Connection Status */}
+        <SettingsSection title="Connections">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--input)] p-4 space-y-3">
+            <StatusRow
+              label="Volo API"
+              status={apiStatus === "connected" ? "online" : apiStatus === "checking" ? "checking" : "offline"}
+            />
+            <StatusRow
+              label="Volo AI (Ollama)"
+              status={ollamaStatus === "running" ? "online" : ollamaStatus === "checking" ? "checking" : "offline"}
+            />
+            {ollamaStatus === "not-installed" && (
+              <p className="text-[11px] text-[var(--text-faint)] pl-5">
+                Volo AI is not installed. Reinstall Volo with the AI option enabled, or install Ollama manually.
+              </p>
+            )}
+          </div>
+        </SettingsSection>
+
+        {/* Account */}
+        <SettingsSection title="Account">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--input)] p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center">
+                <span className="text-[13px] font-medium text-[var(--accent)]">U</span>
+              </div>
+              <div>
+                <p className="text-[13px] font-medium text-[var(--text)]">Anonymous User</p>
+                <p className="text-[11px] text-[var(--text-muted)]">Sign in to sync across devices</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-medium text-[var(--text)]">Anonymous User</p>
-              <p className="text-xs text-[var(--text-muted)]">Sign in to sync across devices</p>
+            <div className="mt-4 flex gap-2">
+              <button className="px-4 py-2 text-[12px] font-medium bg-[var(--accent)] text-white rounded-lg hover:bg-[var(--accent-hover)] transition">
+                Sign in with Google
+              </button>
+              <button className="px-4 py-2 text-[12px] font-medium border border-[var(--border)] text-[var(--text-muted)] rounded-lg hover:text-[var(--text)] hover:bg-[rgba(255,255,255,0.03)] transition">
+                Create Account
+              </button>
             </div>
           </div>
-          <div className="mt-4 flex gap-2">
-            <button className="px-3 py-1.5 text-xs font-medium bg-[var(--accent)] text-white rounded-md hover:bg-[var(--accent-hover)] transition">
-              Sign in with Google
-            </button>
-            <button className="px-3 py-1.5 text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] rounded-md hover:text-[var(--text)] hover:border-[var(--text-muted)] transition">
-              Create Account
-            </button>
-          </div>
-        </div>
-      </SettingsSection>
+        </SettingsSection>
 
-      {/* About */}
-      <SettingsSection title="About">
-        <div className="text-sm text-[var(--text-muted)] space-y-1">
-          <p>Volo Desktop v0.1.0</p>
-          <p>Voice-first browser assistant</p>
-        </div>
-      </SettingsSection>
+        {/* About */}
+        <SettingsSection title="About">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--input)] p-4 text-[12px] text-[var(--text-muted)] space-y-1">
+            <p className="text-[var(--text)]">Volo Desktop v0.1.0</p>
+            <p>Voice-first browser assistant</p>
+          </div>
+        </SettingsSection>
+      </div>
     </div>
   );
 }
 
 function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-8">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">{title}</h3>
+    <section>
+      <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)] mb-2.5 px-1">{title}</h3>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -132,18 +142,17 @@ function RadioOption({
   onChange: () => void;
 }) {
   return (
-    <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition ${
-      checked ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--text-muted)]"
-    }`}>
-      <input
-        type="radio"
-        checked={checked}
-        onChange={onChange}
-        className="mt-0.5 accent-[var(--accent)]"
-      />
+    <label
+      className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
+        checked
+          ? "border-[var(--accent)]/40 bg-[var(--accent)]/5"
+          : "border-[var(--border)] bg-[var(--input)] hover:bg-[rgba(255,255,255,0.05)]"
+      }`}
+    >
+      <input type="radio" checked={checked} onChange={onChange} className="mt-0.5 accent-[var(--accent)]" />
       <div>
-        <div className="text-sm font-medium text-[var(--text)]">{label}</div>
-        <div className="text-xs text-[var(--text-muted)]">{description}</div>
+        <div className="text-[13px] font-medium text-[var(--text)]">{label}</div>
+        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{description}</div>
       </div>
     </label>
   );
@@ -164,8 +173,8 @@ function StatusRow({ label, status }: { label: string; status: "online" | "offli
   return (
     <div className="flex items-center gap-3">
       <div className={`w-2 h-2 rounded-full ${colors[status]}`} />
-      <span className="text-sm text-[var(--text)]">{label}</span>
-      <span className="text-xs text-[var(--text-muted)] ml-auto">{labels[status]}</span>
+      <span className="text-[13px] text-[var(--text)]">{label}</span>
+      <span className="text-[11px] text-[var(--text-muted)] ml-auto">{labels[status]}</span>
     </div>
   );
 }

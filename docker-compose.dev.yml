@@ -14,8 +14,6 @@
 ##   docker compose -f docker-compose.dev.yml up -d --build
 ##
 
-version: "3.8"
-
 services:
   # ─── Database ───────────────────────────────────────────
   postgres:

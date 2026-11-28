@@ -12,7 +12,7 @@ export function Download() {
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
           {/* Chrome extension — primary CTA */}
           <a
-            href="https://github.com/OPetricevic/volo/releases/latest"
+            href="https://github.com/OPetricevic/volo/releases/download/staging-0.1.0/volo-extension-staging-0.1.0.zip"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-white text-[#060609] font-semibold rounded-full hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-all text-center text-[15px]"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -25,7 +25,7 @@ export function Download() {
 
           {/* Desktop download — secondary */}
           <a
-            href="https://github.com/OPetricevic/volo/releases/latest"
+            href="https://github.com/OPetricevic/volo/releases/download/staging-0.1.0/Volo-Staging-Setup-0.1.0.exe"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 glass-card text-white/90 font-medium rounded-full hover:text-white hover:border-white/[0.15] transition-all text-center text-[15px]"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -37,6 +37,11 @@ export function Download() {
 
         <p className="mt-6 text-xs text-white/20">
           Windows 10+ · Chrome / Opera / Edge · MIT License
+        </p>
+        <p className="mt-3 text-xs text-white/35 max-w-md mx-auto">
+          Early staging build, not on the Chrome Web Store yet. Unzip the extension, open{" "}
+          <span className="text-white/50">chrome://extensions</span>, turn on Developer mode and choose
+          “Load unpacked”. The Windows installer is unsigned, so SmartScreen will warn.
         </p>
 
         {/* Requirements */}

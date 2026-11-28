@@ -16,6 +16,7 @@
         "lint": "eslint src/"
     },
     "dependencies": {
+        "electron-updater": "^6.8.11",
         "zustand": "^5.0.5"
     },
     "devDependencies": {
@@ -45,15 +46,34 @@
                 "nsis",
                 "portable"
             ],
-            "icon": "assets/icon.ico"
+            "icon": "assets/icon.ico",
+            "artifactName": "Volo-Setup-${version}.${ext}"
         },
         "nsis": {
             "oneClick": false,
             "allowToChangeInstallationDirectory": true,
-            "include": "installer/nsis-options.nsh"
+            "include": "installer/nsis-options.nsh",
+            "perMachine": false,
+            "createDesktopShortcut": true,
+            "createStartMenuShortcut": true,
+            "shortcutName": "Volo",
+            "deleteAppDataOnUninstall": false
         },
         "publish": {
-            "provider": "github"
-        }
+            "provider": "github",
+            "owner": "OPetricevic",
+            "repo": "volo",
+            "releaseType": "release"
+        },
+        "files": [
+            "out/**/*",
+            "package.json"
+        ]
+    },
+    "author": "OPetricevic",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/OPetricevic/volo.git"
     }
 }

@@ -431,6 +431,16 @@ Then set the GitHub environment: variable `ORACLE_USER=volo-dev-deploy`, secret 
 `ORACLE_KNOWN_HOSTS` (the server's `ssh-ed25519` host key as a `<host> ssh-ed25519 AAAA...` line, read from the server itself, e.g.
 `cat /etc/ssh/ssh_host_ed25519_key.pub`, not from `ssh-keyscan` over the network).
 
+### Health-check wait in `deploy-oracle-app`
+
+The platform script originally health-checked `/api/health` exactly once, right after `docker compose up -d`. Volo needs
+~0.5 s to start (database connect, migrations, model load), so that single check raced the app and failed healthy deploys
+(`curl` exit code 7 = connection refused). The script now retries for up to `HEALTH_RETRIES` seconds (default 30) and prints
+only a short failure message (no container logs, because CI output can be public). If you rebuild the host, re-apply this:
+replace the lone `curl --fail --silent "http://127.0.0.1:${PORT}/api/health" >/dev/null` line near the end of the script with a
+loop of `curl --fail --silent --max-time 3 ...; sleep 1` and `exit 1` if it never succeeds. The shared script is used by every
+app on the host, and the change only makes the check more tolerant.
+
 **Server env file** (`/etc/apps/<app-id>/<app>.env`) must contain at least: `PORT`, `DATABASE_URL`,
 `VOLO_REDIS_ADDR`, `VOLO_JWT_SECRET`, `CORS_ALLOWED_ORIGINS` (explicit origins, no `*`; staging includes
 `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`), `APP_ENV` (`staging`/`production`). Migrations run

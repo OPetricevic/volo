@@ -403,6 +403,34 @@ empty to skip CORS checks). Optional repo variable: `MODEL_RELEASE_TAG` (default
 **Secrets:** `ORACLE_SSH_KEY`; recommended `ORACLE_KNOWN_HOSTS` (output of `ssh-keyscan -H <host>` taken from a
 trusted machine, so the workflow pins the host key instead of trusting it on first contact).
 
+### Narrow CI deploy user (reference setup)
+
+The platform provisions `deploy-<app-id>` users whose sudo rule allows `deploy-oracle-app <app-id> *` (any image). For
+CI we use a tighter, dedicated user per environment, e.g. `volo-dev-deploy` for staging (create `volo-deploy` the same way
+for production):
+
+```bash
+sudo adduser --disabled-password --gecos "Volo staging CI deploy" volo-dev-deploy
+sudo install -d -m 700 -o volo-dev-deploy -g volo-dev-deploy /home/volo-dev-deploy/.ssh
+# `restrict` = no pty, no port/agent/X11 forwarding. Use a key generated just for CI.
+echo 'restrict ssh-ed25519 AAAA... github-actions volo-dev deploy' | sudo tee /home/volo-dev-deploy/.ssh/authorized_keys
+sudo chown volo-dev-deploy: /home/volo-dev-deploy/.ssh/authorized_keys && sudo chmod 600 /home/volo-dev-deploy/.ssh/authorized_keys
+```
+
+`/etc/sudoers.d/volo-dev-deploy` (validate with `visudo -cf` before installing; mode 0440):
+
+```text
+volo-dev-deploy ALL=(root) NOPASSWD: /usr/local/sbin/deploy-oracle-app volo-dev ghcr.io/<owner>/volo-api\:*
+```
+
+This lets the key deploy **only** the `volo-dev` slot and **only** an image from the project's own GHCR repository. It has no
+Docker group access and cannot read other apps' env files. Check it with `sudo -n -l <command>` (prints the command if allowed,
+refuses otherwise) from the deploy user; never test by actually deploying a placeholder image.
+
+Then set the GitHub environment: variable `ORACLE_USER=volo-dev-deploy`, secret `ORACLE_SSH_KEY` (the private key), secret
+`ORACLE_KNOWN_HOSTS` (the server's `ssh-ed25519` host key as a `<host> ssh-ed25519 AAAA...` line, read from the server itself, e.g.
+`cat /etc/ssh/ssh_host_ed25519_key.pub`, not from `ssh-keyscan` over the network).
+
 **Server env file** (`/etc/apps/<app-id>/<app>.env`) must contain at least: `PORT`, `DATABASE_URL`,
 `VOLO_REDIS_ADDR`, `VOLO_JWT_SECRET`, `CORS_ALLOWED_ORIGINS` (explicit origins, no `*`; staging includes
 `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`), `APP_ENV` (`staging`/`production`). Migrations run

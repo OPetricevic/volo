@@ -8,7 +8,7 @@
 
 // === Inlined types ===
 type MicMode = "always" | "once" | "off";
-type VoiceState = "idle" | "listening" | "processing" | "wake-word-detected";
+type VoiceState = "idle" | "listening" | "processing" | "wake-word-detected" | "error";
 
 // === Inlined wake word detection ===
 const WAKE_WORD = "hey volo";
@@ -38,10 +38,12 @@ let micMode: MicMode = "always";
 let wakeWordDetected = false;
 let commandBuffer = "";
 let silenceTimer: ReturnType<typeof setTimeout> | null = null;
+let statusBadge: HTMLElement | null = null;
 
 // === Init ===
 async function init() {
   micMode = await getMicMode();
+  updateStatusBadge();
 
   if (micMode === "always") {
     startListening();
@@ -51,6 +53,7 @@ async function init() {
     switch (message.type) {
       case "SET_MIC_MODE":
         micMode = message.mode!;
+        updateStatusBadge();
         if (micMode === "off") {
           stopListening();
         } else if (micMode === "always") {
@@ -76,6 +79,7 @@ function startListening() {
 
   if (!SpeechRecognitionCtor) {
     console.warn("[Volo] Web Speech API not supported in this browser.");
+    setState("error");
     return;
   }
 
@@ -122,13 +126,14 @@ function startListening() {
   recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
     console.warn("[Volo] Speech error:", event.error);
     if (event.error === "not-allowed") {
-      micMode = "off";
+      setState("error");
+    } else {
       setState("idle");
     }
   };
 
   recognition.onend = () => {
-    if (micMode === "always" && voiceState !== "processing") {
+    if (micMode === "always" && voiceState !== "processing" && voiceState !== "error") {
       wakeWordDetected = false;
       commandBuffer = "";
       setTimeout(() => {
@@ -138,7 +143,9 @@ function startListening() {
         }
       }, 300);
     } else {
-      setState("idle");
+      if (voiceState !== "error") {
+        setState("idle");
+      }
       recognition = null;
     }
   };
@@ -210,6 +217,7 @@ function clearSilenceTimer() {
 
 function setState(state: VoiceState) {
   voiceState = state;
+  updateStatusBadge();
   chrome.runtime.sendMessage({
     type: "VOICE_STATE_CHANGED",
     state,
@@ -277,6 +285,113 @@ function hideOverlay() {
     overlay.remove();
     overlay = null;
   }
+}
+
+function updateStatusBadge() {
+  if (micMode === "off") {
+    if (statusBadge) {
+      statusBadge.remove();
+      statusBadge = null;
+    }
+    return;
+  }
+
+  if (!document.body) {
+    window.addEventListener("DOMContentLoaded", updateStatusBadge, { once: true });
+    return;
+  }
+
+  if (!statusBadge) {
+    statusBadge = document.createElement("div");
+    statusBadge.id = "volo-status-badge";
+    statusBadge.style.position = "fixed";
+    statusBadge.style.right = "16px";
+    statusBadge.style.bottom = "16px";
+    statusBadge.style.zIndex = "2147483646";
+    statusBadge.style.display = "flex";
+    statusBadge.style.alignItems = "center";
+    statusBadge.style.gap = "8px";
+    statusBadge.style.padding = "8px 12px";
+    statusBadge.style.borderRadius = "999px";
+    statusBadge.style.background = "rgba(10, 10, 12, 0.88)";
+    statusBadge.style.backdropFilter = "blur(10px)";
+    statusBadge.style.boxShadow = "0 10px 30px rgba(0, 0, 0, 0.25)";
+    statusBadge.style.border = "1px solid rgba(255, 255, 255, 0.1)";
+    statusBadge.style.fontFamily = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    statusBadge.style.pointerEvents = "none";
+    statusBadge.innerHTML = `
+      <div id="volo-status-dot" style="width:8px;height:8px;border-radius:999px;"></div>
+      <span id="volo-status-text" style="color:#e5e7eb;font-size:12px;font-weight:500;"></span>
+    `;
+    document.body.appendChild(statusBadge);
+  }
+
+  const dot = statusBadge.querySelector("#volo-status-dot") as HTMLElement | null;
+  const text = statusBadge.querySelector("#volo-status-text") as HTMLElement | null;
+  if (!dot || !text) return;
+
+  const status = getStatusBadgeState();
+  dot.style.background = status.color;
+  dot.style.boxShadow = `0 0 0 4px ${status.glow}`;
+  dot.style.animation = status.pulse ? "volo-status-pulse 1.4s infinite" : "none";
+  text.textContent = status.text;
+
+  if (!document.getElementById("volo-status-badge-style")) {
+    const style = document.createElement("style");
+    style.id = "volo-status-badge-style";
+    style.textContent = `
+      @keyframes volo-status-pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.25); opacity: 0.7; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+function getStatusBadgeState(): { text: string; color: string; glow: string; pulse: boolean } {
+  if (voiceState === "processing") {
+    return {
+      text: "Volo processing...",
+      color: "#f59e0b",
+      glow: "rgba(245, 158, 11, 0.22)",
+      pulse: false,
+    };
+  }
+
+  if (voiceState === "wake-word-detected") {
+    return {
+      text: 'Volo heard "Hey Volo"',
+      color: "#38bdf8",
+      glow: "rgba(56, 189, 248, 0.25)",
+      pulse: true,
+    };
+  }
+
+  if (voiceState === "error") {
+    return {
+      text: "Volo needs microphone permission",
+      color: "#ef4444",
+      glow: "rgba(239, 68, 68, 0.22)",
+      pulse: false,
+    };
+  }
+
+  if (micMode === "once") {
+    return {
+      text: "Volo ready - press Ctrl+Shift+V",
+      color: "#38bdf8",
+      glow: "rgba(56, 189, 248, 0.25)",
+      pulse: false,
+    };
+  }
+
+  return {
+    text: 'Volo ready - say "Hey Volo"',
+    color: "#22c55e",
+    glow: "rgba(34, 197, 94, 0.22)",
+    pulse: voiceState === "listening",
+  };
 }
 
 // Start

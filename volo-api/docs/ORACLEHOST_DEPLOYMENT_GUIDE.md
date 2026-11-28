@@ -381,3 +381,35 @@ The goal of this guide is not to fully describe a live server.
 The goal is to make Volo deployable by contract.
 
 If another agent completes the prep work in this document, final OracleHost wiring can be done later using private infrastructure details without changing the public repo again.
+
+---
+
+## Workflow Reference (as implemented)
+
+Files: `.github/workflows/ci.yml` (PR/main checks) and `.github/workflows/deploy-backend-oracle.yml` (deploys).
+
+| Trigger | Result |
+|---|---|
+| Pull request / push to `main` | `ci.yml`: API vet + race tests (real Postgres/Redis via Docker), Docker image build, extension/desktop/landing type-check, tests, build |
+| Push to `main` touching `volo-api/**` | Deploy to **staging** (GitHub environment `dev`) after tests pass, then smoke test |
+| Manual run, `target=production` | Deploy to production (only from `main`; protect the `production` environment with **required reviewers**) |
+| Manual run with `image_tag=<commit SHA>` | **Rollback**: skips tests/build, redeploys that already-pushed image, then smoke test |
+
+Per-environment GitHub **variables** (`dev` and `production`): `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`
+(`volo-dev` / `volo`), `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`, `SMOKE_ORIGIN` (the browser origin the
+smoke test uses for its CORS check, e.g. `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga` for staging; leave
+empty to skip CORS checks). Optional repo variable: `MODEL_RELEASE_TAG` (default `model-v1`).
+
+**Secrets:** `ORACLE_SSH_KEY`; recommended `ORACLE_KNOWN_HOSTS` (output of `ssh-keyscan -H <host>` taken from a
+trusted machine, so the workflow pins the host key instead of trusting it on first contact).
+
+**Server env file** (`/etc/apps/<app-id>/<app>.env`) must contain at least: `PORT`, `DATABASE_URL`,
+`VOLO_REDIS_ADDR`, `VOLO_JWT_SECRET`, `CORS_ALLOWED_ORIGINS` (explicit origins, no `*`; staging includes
+`chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`), `APP_ENV` (`staging`/`production`). Migrations run
+automatically at startup (`VOLO_AUTO_MIGRATE`, default on).
+
+**Model:** the deploy fails if release `model-v1` is missing. Create the checksum and see the exact publish command with
+`.\scripts\model-checksum.ps1`, then run the printed `gh release create ...` yourself.
+
+The smoke test (`volo-api/cmd/smoke`) is also runnable by hand:
+`go run ./cmd/smoke -url https://api-staging.<domain> -origin chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`

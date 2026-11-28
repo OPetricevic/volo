@@ -1,30 +1,105 @@
 name: Deploy Backend (OracleHost)
 
+# push to main  -> staging  (GitHub environment `dev`, app-id from vars.ORACLE_APP_ID, e.g. volo-dev)
+# manual run    -> choose `dev` or `production` (production needs the environment's required reviewers)
+# rollback      -> manual run with `image_tag` set to an older commit SHA: skips tests and the
+#                  build and redeploys that already-pushed image
 on:
+  push:
+    branches: [main]
+    paths:
+      - "volo-api/**"
+      - ".github/workflows/deploy-backend-oracle.yml"
   workflow_dispatch:
-    inputs: {}
+    inputs:
+      target:
+        description: "Where to deploy"
+        type: choice
+        options: [dev, production]
+        default: dev
+      image_tag:
+        description: "Rollback: redeploy this existing image tag (commit SHA) instead of building"
+        type: string
+        required: false
+
+# Never run two deploys of the same environment at once; let a running deploy finish.
+concurrency:
+  group: deploy-${{ inputs.target || 'dev' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  deploy-production:
+  test:
+    name: Test API
+    if: ${{ inputs.image_tag == '' }}
     runs-on: ubuntu-latest
-    environment: production
+    defaults:
+      run:
+        working-directory: volo-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: volo-api/go.mod
+          cache-dependency-path: volo-api/go.sum
+      - run: go vet ./...
+      # Real Postgres/Redis via testcontainers (the runner has Docker).
+      - run: go test -race -count=1 ./...
+
+  deploy:
+    name: Build, deploy, smoke test
+    needs: test
+    # Run after a green test job, or when the test job was skipped (rollback). Never after a failure.
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'dev' }}
     permissions:
       contents: read
       packages: write
-
+    env:
+      TARGET: ${{ inputs.target || 'dev' }}
+      ROLLBACK_TAG: ${{ inputs.image_tag }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set image metadata
-        id: meta
-        shell: bash
+      - name: Production only from main
+        if: ${{ env.TARGET == 'production' && github.ref != 'refs/heads/main' }}
         run: |
-          IMAGE="${{ vars.GHCR_IMAGE }}"
-          TAG="${GITHUB_SHA}"
-          echo "image=${IMAGE}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "::error::Production deploys must run from main (ref is ${GITHUB_REF})"; exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Image reference
+        id: meta
+        run: |
+          TAG="${ROLLBACK_TAG:-${GITHUB_SHA}}"
+          echo "image=${{ vars.GHCR_IMAGE }}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      # ── Model artifact ──────────────────────────────────────────────────────
+      # intent.onnx is gitignored (64 MB), so CI downloads it from a GitHub Release and
+      # verifies its checksum. A missing model must FAIL the deploy: otherwise the API
+      # silently falls back to rules-only parsing. Publish it once with:
+      #   gh release create model-v1 volo-api/models/intent.onnx volo-api/models/intent.onnx.sha256
+      - name: Fetch ONNX model
+        if: ${{ env.ROLLBACK_TAG == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODEL_TAG: ${{ vars.MODEL_RELEASE_TAG || 'model-v1' }}
+        run: |
+          if ! gh release download "${MODEL_TAG}" --repo "${GITHUB_REPOSITORY}" \
+                --pattern intent.onnx --pattern intent.onnx.sha256 --dir volo-api/models; then
+            echo "::error::Model release '${MODEL_TAG}' not found. Publish it (see comment above) or set vars.MODEL_RELEASE_TAG."
+            exit 1
+          fi
+          (cd volo-api/models && sha256sum -c intent.onnx.sha256)
+
+      # ── Build + push ────────────────────────────────────────────────────────
+      - uses: docker/setup-buildx-action@v3
+        if: ${{ env.ROLLBACK_TAG == '' }}
 
       - name: Log in to GHCR
+        if: ${{ env.ROLLBACK_TAG == '' }}
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -32,23 +107,34 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
+        if: ${{ env.ROLLBACK_TAG == '' }}
         uses: docker/build-push-action@v6
         with:
           context: ./volo-api
           file: ./volo-api/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
+      # ── Deploy over SSH (narrow deploy user -> deploy-oracle-app) ───────────
       - name: Configure SSH
-        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          HOST: ${{ vars.ORACLE_HOST }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "${{ secrets.ORACLE_SSH_KEY }}" > ~/.ssh/oracle_deploy_key
+          printf '%s\n' "${SSH_KEY}" > ~/.ssh/oracle_deploy_key
           chmod 600 ~/.ssh/oracle_deploy_key
-          ssh-keyscan -H "${{ vars.ORACLE_HOST }}" >> ~/.ssh/known_hosts
+          if [ -n "${KNOWN_HOSTS}" ]; then
+            printf '%s\n' "${KNOWN_HOSTS}" > ~/.ssh/known_hosts      # pinned host key (recommended)
+          else
+            echo "::warning::ORACLE_KNOWN_HOSTS not set; trusting the host key on first contact (ssh-keyscan)"
+            ssh-keyscan -H "${HOST}" >> ~/.ssh/known_hosts
+          fi
 
       - name: Deploy on Oracle host
-        shell: bash
         env:
           ORACLE_HOST: ${{ vars.ORACLE_HOST }}
           ORACLE_USER: ${{ vars.ORACLE_USER }}
@@ -58,10 +144,25 @@ jobs:
           ssh -i ~/.ssh/oracle_deploy_key "${ORACLE_USER}@${ORACLE_HOST}" \
             "sudo /usr/local/sbin/deploy-oracle-app '${ORACLE_APP_ID}' '${IMAGE_REF}'"
 
-      - name: Verify API health
-        if: ${{ vars.ORACLE_API_DOMAIN != '' }}
-        shell: bash
+      # ── Verify the deployed API end to end ──────────────────────────────────
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: volo-api/go.mod
+          cache-dependency-path: volo-api/go.sum
+
+      - name: Smoke test
+        working-directory: volo-api
         env:
-          ORACLE_API_DOMAIN: ${{ vars.ORACLE_API_DOMAIN }}
+          API_DOMAIN: ${{ vars.ORACLE_API_DOMAIN }}
+          SMOKE_ORIGIN: ${{ vars.SMOKE_ORIGIN }}
         run: |
-          curl --fail --silent --show-error "https://${ORACLE_API_DOMAIN}/api/health"
+          go run ./cmd/smoke -url "https://${API_DOMAIN}" -origin "${SMOKE_ORIGIN}" -wait 180s
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          {
+            echo "### Deploy to \`${TARGET}\`"
+            echo "- image: \`${{ steps.meta.outputs.image }}\`"
+            echo "- rollback: run this workflow with \`image_tag\` = a previous commit SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

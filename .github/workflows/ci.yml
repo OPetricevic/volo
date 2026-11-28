@@ -1,0 +1,118 @@
+name: CI
+
+# Runs on every pull request and on pushes to main. Nothing here deploys.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (vet, tests, ONNX compile check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: volo-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: volo-api/go.mod
+          cache-dependency-path: volo-api/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+      # Full run (not -short): the runner has Docker, so the testcontainers-based
+      # repository + migration tests run against a real Postgres and Redis.
+      - run: go test -race -count=1 ./...
+      # The default build uses the ONNX stub; make sure the real implementation still compiles.
+      - run: CGO_ENABLED=1 go vet -tags onnx ./internal/intent
+
+  docker-image:
+    name: API Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./volo-api
+          file: ./volo-api/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  extension:
+    name: Extension (types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: volo-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: volo-extension/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+      # The release/staging guards must keep refusing builds without an API URL.
+      - name: Release build without VITE_API_URL must fail
+        run: |
+          if npm run build:release; then
+            echo "::error::build:release succeeded without VITE_API_URL"; exit 1
+          fi
+      - name: Staging build with an HTTPS URL succeeds and carries the staging key
+        env:
+          VITE_API_URL: https://api-staging.example.com
+        run: |
+          npm run build:staging
+          grep -q '"key"' dist/manifest.json
+
+  desktop:
+    name: Desktop (types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: volo-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: volo-desktop/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npx electron-vite build
+      - name: Staging build without VITE_API_URL must fail
+        run: |
+          if npm run build:staging; then
+            echo "::error::build:staging succeeded without VITE_API_URL"; exit 1
+          fi
+
+  landing:
+    name: Landing (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: volo-landing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: volo-landing/package-lock.json
+      - run: npm ci
+      - run: npm run build

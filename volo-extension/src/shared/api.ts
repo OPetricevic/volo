@@ -5,7 +5,10 @@
  * Falls back to local-only mode if the API is unreachable.
  */
 
-const API_BASE = "http://localhost:8080/api/v1";
+// Injected at build time (VITE_API_URL). Local dev builds fall back to localhost;
+// `build:staging` / `package` refuse to build without it (see vite.config.ts).
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/+$/, "");
+const API_BASE = `${API_ORIGIN}/api/v1`;
 
 // Storage keys
 const TOKEN_KEY = "volo_auth_token";

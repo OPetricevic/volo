@@ -48,7 +48,8 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [ ] **Model quality is unproven.** The shipped model was trained on ~440 templated examples (SNIPS download failed offline), so its 100% eval accuracy is meaningless. Collect real transcripts, retrain (`volo-model/README.md`), and re-run the Go ONNX tests.
 - [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
 - [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
-- [ ] Desktop Settings view isn't wired to anything yet: mic mode is local state only and the account buttons ("Sign in with Google", "Create Account") do nothing.
+- [ ] Desktop Settings view: mic mode is local state only and the account buttons ("Sign in with Google", "Create Account") do nothing. (API connectivity itself is fixed: the desktop now registers an anonymous device and calls the API through the main process. Real sign-in/sync is still to build.)
+- [ ] Desktop token is kept in the renderer's localStorage; moving it into the main process (Electron `safeStorage`) would be better once real accounts exist.
 - [ ] Desktop sidebar shows hard-coded demo conversations.
 - [ ] Windows builds with electron-builder need **Developer Mode** (or an elevated shell) for the code-signing tool cache to extract; locally use `-c.win.signAndEditExecutable=false` for unsigned test builds.
 - [ ] Landing page copy review (headlines, descriptions) — needs your voice.
@@ -63,6 +64,11 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [x] `ci.yml` + deploy workflow (staging on push to main, manual production, rollback by image tag, model checksum, smoke test)
 - [x] `cmd/smoke` post-deploy check
 - [x] Fixed: desktop vite config was never loaded (wrong file name); installer/portable artifact name clash
+
+### Desktop API connectivity (found by checking the desktop against the staging API)
+- [x] The desktop never authenticated: History/Macros/Chat context called protected endpoints with no token (always 401, hidden by demo fallbacks). Now `api.ts` registers an anonymous device once and sends the token (one re-register + retry on 401)
+- [x] The packaged UI loads from `file://` (Origin `null`), which the API's CORS would block. Calls now go through the main process (`api:request` IPC, `net.fetch`) to the single API origin baked in at build time, with a strict allow-list (methods, paths, headers, body size). Verified with real Electron `net.fetch` against staging
+- [x] 29 new tests (proxy validation incl. traversal/absolute-URL attacks; token lifecycle)
 
 ### This round
 - [x] Branding: new logo across extension/desktop/landing, shared microphone helper

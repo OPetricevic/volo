@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { config } from "../config";
+import { apiFetch } from "../api";
 
 interface MacroAction {
   type: string;
@@ -42,9 +42,7 @@ export function MacrosView() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`${config.apiUrl}/api/v1/macros`, {
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await apiFetch("/api/v1/macros");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const fetched = data.data?.macros ?? [];
@@ -61,7 +59,7 @@ export function MacrosView() {
   async function handleCreate(macro: Omit<Macro, "id" | "enabled">) {
     setError("");
     try {
-      const res = await fetch(`${config.apiUrl}/api/v1/macros`, {
+      const res = await apiFetch("/api/v1/macros", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(macro),
@@ -79,7 +77,7 @@ export function MacrosView() {
 
   async function handleDelete(id: string) {
     try {
-      await fetch(`${config.apiUrl}/api/v1/macros/${id}`, { method: "DELETE" });
+      await apiFetch(`/api/v1/macros/${id}`, { method: "DELETE" });
       await fetchMacros();
     } catch {
       setError("Failed to delete macro. Check your connection.");
@@ -90,7 +88,7 @@ export function MacrosView() {
     const macro = macros.find((m) => m.id === id);
     if (!macro) return;
     try {
-      await fetch(`${config.apiUrl}/api/v1/macros/${id}`, {
+      await apiFetch(`/api/v1/macros/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...macro, enabled: !macro.enabled }),

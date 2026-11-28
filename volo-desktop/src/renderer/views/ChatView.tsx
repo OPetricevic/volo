@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { config } from "../config";
+import { apiFetch } from "../api";
 import voloLogo from "../assets/logo_transparent_white.png";
 
 interface Message {
@@ -38,7 +39,7 @@ export function ChatView() {
     try {
       let historyContext = "(No history available)";
       try {
-        const histRes = await fetch(`${config.apiUrl}/api/v1/history/context`, { headers: { "Content-Type": "application/json" } });
+        const histRes = await apiFetch("/api/v1/history/context");
         if (histRes.ok) {
           const histData = await histRes.json();
           historyContext = histData.data?.context || historyContext;

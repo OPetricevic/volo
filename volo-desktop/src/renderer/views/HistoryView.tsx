@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { config } from "../config";
+import { apiFetch } from "../api";
 
 interface HistoryItem {
   id: string;
@@ -23,7 +23,7 @@ export function HistoryView() {
   async function loadHistory() {
     setLoading(true);
     try {
-      const response = await fetch(`${config.apiUrl}/api/v1/history?page=1&page_size=50`);
+      const response = await apiFetch("/api/v1/history?page=1&page_size=50");
       const data = await response.json();
       setHistory(data.data?.commands || []);
     } catch {

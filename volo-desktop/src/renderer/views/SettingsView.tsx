@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { config } from "../config";
+import { apiFetch } from "../api";
 
 type MicMode = "always" | "once" | "off";
 
@@ -15,7 +15,7 @@ export function SettingsView() {
   async function checkStatuses() {
     // Check API
     try {
-      const res = await fetch(`${config.apiUrl}/health`);
+      const res = await apiFetch("/health");
       setApiStatus(res.ok ? "connected" : "offline");
     } catch {
       setApiStatus("offline");

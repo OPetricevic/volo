@@ -117,3 +117,16 @@ repo := NewUserRepository(db.Pool)
 | Rate limiting | Needs Redis container | Add Redis testcontainer |
 | Full HTTP integration | Needs running server | httptest.Server + real DB |
 | Google OAuth | Needs Google API | Mock HTTP client |
+
+
+## Load testing
+
+`cmd/loadtest` simulates concurrent users against a running API (register an anonymous device, then send voice commands in a loop):
+
+```bash
+go run ./cmd/loadtest -url http://localhost:8080 -users 100 -duration 30s
+```
+
+It prints throughput, p50/p95/p99 latency and a status-code breakdown, and exits non-zero if the error rate (network errors + 5xx) exceeds `-max-error-rate` (default 1%) or p95 exceeds `-max-p95` (default 500ms). 4xx responses, including 429s from the rate limiter, are reported but not counted as errors. The default `-think 1.1s` keeps each user under the 60 req/min limit; lower it to exercise the limiter.
+
+The tool itself is unit-tested against a fake server (`go test ./cmd/loadtest`). Running it against the real stack needs Postgres + Redis (see `make start`).

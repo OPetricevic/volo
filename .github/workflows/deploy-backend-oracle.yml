@@ -51,9 +51,12 @@ jobs:
   deploy:
     name: Build, deploy, smoke test
     needs: test
+    # The OracleHost VM is aarch64 (ARM64). Build on a native ARM runner (free for public
+    # repos) so the pushed image actually runs there; an amd64 image would fail on the host
+    # with "exec format error".
     # Run after a green test job, or when the test job was skipped (rollback). Never after a failure.
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     environment: ${{ inputs.target || 'dev' }}
     permissions:
       contents: read
@@ -112,6 +115,7 @@ jobs:
         with:
           context: ./volo-api
           file: ./volo-api/Dockerfile
+          platforms: linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.image }}
           cache-from: type=gha

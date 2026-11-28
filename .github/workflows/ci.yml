@@ -35,8 +35,8 @@ jobs:
       - run: CGO_ENABLED=1 go vet -tags onnx ./internal/intent
 
   docker-image:
-    name: API Docker image builds
-    runs-on: ubuntu-latest
+    name: API Docker image builds (linux/arm64, the OracleHost architecture)
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -44,6 +44,7 @@ jobs:
         with:
           context: ./volo-api
           file: ./volo-api/Dockerfile
+          platforms: linux/arm64
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

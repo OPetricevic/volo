@@ -1,4 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from "react";
+import { DownloadButtons } from "./DownloadButtons";
 
 // Three.js is ~500 kB: load it after first paint so the headline renders immediately.
 const HeroBackground = lazy(() =>
@@ -65,35 +66,16 @@ export function Hero() {
           A voice-powered browser assistant that searches, navigates, and learns your habits.
         </p>
 
-        {/* CTAs */}
+        {/* CTAs: both start the download directly */}
         <div
-          className={`mt-10 md:mt-12 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 transition-all duration-[1200ms] ease-out ${loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}
+          className={`mt-10 md:mt-12 transition-all duration-[1200ms] ease-out ${loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}
           style={{ transitionDelay: '1100ms' }}
         >
-          <a
-            href="#download"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-white text-[#060609] font-semibold rounded-full hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-all text-center text-[15px]"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/>
-              <circle cx="8" cy="8" r="3" fill="currentColor" opacity="0.9"/>
-              <path d="M8 1a7 7 0 0 1 4.95 2.05L8 8" stroke="currentColor" strokeWidth="1.2" fill="none"/>
-            </svg>
-            Add to Browser
-          </a>
-          <a
-            href="#download"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 glass-card text-white/90 font-medium rounded-full hover:text-white hover:border-white/[0.15] transition-all text-center text-[15px]"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M0 2.3l6.5-.9v6.3H0V2.3zm7.3-1L15.8.1v7.6H7.3V1.3zM15.8 8.4V16l-8.5-1.2V8.4h8.5zM6.5 14.7L0 13.8V8.4h6.5v6.3z"/>
-            </svg>
-            Download for Windows
-          </a>
+          <DownloadButtons />
         </div>
 
         <p
-          className={`mt-5 text-xs text-white/25 transition-all duration-[1200ms] ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`mt-2 text-xs text-white/45 transition-all duration-[1200ms] ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
           style={{ transitionDelay: '1500ms' }}
         >
           Free & open source · No account required

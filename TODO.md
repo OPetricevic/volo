@@ -44,7 +44,7 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 
 ## Known gaps (found while building; decide when to fix)
 
-- [ ] **Model quality is unproven.** The shipped model was trained on ~440 templated examples (SNIPS download failed offline), so its 100% eval accuracy is meaningless. Collect real transcripts, retrain (`volo-model/README.md`), and re-run the Go ONNX tests.
+- [ ] **Model quality (measured 2026-11-29, see `volo-model/README.md`).** On 100 unseen hand-written phrasings: rules only 27%, ONNX model only 71%, **deployed hybrid 52%** (templated eval says 100%, which is meaningless). Causes: the model is under-confident (so it rarely overrides the rules' default 0.6) and the rules are wrong 10 of 18 times when "confident". A model verdict also carries no site/query, so it can't just replace the rules. Plan: collect real (opt-in) transcripts, retrain with more varied data and more epochs, add entity extraction (site + query) for model-decided intents, then change the hybrid policy and re-run `volo-model/scripts/eval_api.py`.
 - [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
 - [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
 - [ ] Windows builds with electron-builder need **Developer Mode** (or an elevated shell) for the code-signing tool cache to extract; locally use `-c.win.signAndEditExecutable=false` for unsigned test builds.

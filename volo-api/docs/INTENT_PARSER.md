@@ -2,7 +2,7 @@
 
 ## Overview
 
-The intent parser converts raw voice transcripts into structured commands. It uses a **hybrid approach**: a fast rule-based parser handles obvious commands, and a fine-tuned DistilBERT model (ONNX) handles ambiguous or novel inputs.
+The intent parser converts raw voice transcripts into structured commands. It uses a **hybrid approach**: a fine-tuned DistilBERT model (ONNX) decides the intent, a fast rule-based parser handles exact browser-control commands ("go back", "close tab", "scroll down") and supplies the site/query when it agrees with the model. Without a model, the rules decide alone.
 
 ```
 "open youtube play lofi hip hop"
@@ -239,29 +239,30 @@ This is fast enough to run on every request without noticeable latency. The rule
 
 ## Hybrid Flow (Complete)
 
+The code is `internal/intent/hybrid.go`. In short:
+
 ```go
-func (p *HybridParser) Parse(transcript string) Result {
-    // 1. Always try rule-based first (fast path)
-    result := p.ruleBased.Parse(transcript)
+func (h *HybridParser) Parse(transcript string) Result {
+    result := h.rules.Parse(transcript)
 
-    // 2. If confident enough, use it
-    if result.Confidence >= 0.80 {
-        return result
-    }
+    // No model loaded: rules only.
+    if h.model == nil { return result }
 
-    // 3. Fall back to ML model
-    if p.model != nil {
-        mlResult := p.model.Parse(transcript)
-        // Use ML result if it's more confident
-        if mlResult.Confidence > result.Confidence {
-            return mlResult
-        }
-    }
+    // Precise browser-control commands are final (rules score them 0.9+).
+    if result.Action == "browser-control" && result.Confidence >= ruleTrustConfidence { return result }
 
-    // 4. Return whatever we have (even low confidence)
-    return result
+    ml := h.model.Parse(transcript)
+    if ml == nil { return result }
+
+    // Model and rules agree: keep the rules' site/query/URL.
+    if ml.Action == result.Action { /* confidence = the higher of the two */ return result }
+
+    // Otherwise the model's intent wins (it carries no site or query).
+    return *ml
 }
 ```
+
+**Why model-first.** On 100 unseen hand-written phrasings the rules alone were right 27% of the time and the model 71%. The earlier policy (rules first; the model only if more confident than the rules) scored 52%: the model is under-confident, so its correct answers lost to the rules' default 0.6, and the loose rules ("open X") claimed 0.9 while being wrong more often than right. The model-first policy scores 71% on the deployed API (see `volo-model/README.md`). Re-measure after any change with `python volo-model/scripts/eval_api.py https://<api>`.
 
 ---
 

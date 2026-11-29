@@ -35,12 +35,16 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 > |---|---|
 > | Rule parser only | 27% |
 > | ONNX model only | **71%** (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20) |
-> | Deployed hybrid (rules first, model overrides only if *more confident* than the rules) | 52% |
+> | Previous hybrid policy (rules first, model overrides only if *more confident* than the rules) | 52% |
+> | **Deployed hybrid now** (model decides; rules only win for exact browser-control commands) | **71%** (same split as the model alone; measured through staging with `eval_api.py`) |
 >
-> The model is under-confident (a correct "close tab" scores 0.50), so it rarely beats the rules' default
-> 0.6 and its correct answers are discarded; and when the rules claim >= 0.8 confidence they are wrong 10
-> times out of 18. Fixing this needs more and more varied training data **and** a way to get the site/query
-> when the model decides the intent (it returns only an intent, so it cannot simply replace the rules).
+> The model is under-confident (a correct "close tab" scores 0.50), so the old policy rarely let it beat
+> the rules' default 0.6 and discarded its correct answers; and when the rules claimed >= 0.8 confidence
+> they were wrong 10 times out of 18. The policy was changed (2026-11-29) so the model's intent wins
+> unless a precise browser-control rule matched, which recovered the 19 points. What is left is the model
+> itself: it mislabels open-and-search, navigate and open-and-play phrasings as plain search. Fixing that
+> needs more and more varied training data, and a way to get the site/query when the model decides the
+> intent (it returns only an intent, so model-decided results carry no site or query).
 >
 > Re-measure after any change: `python scripts/eval_api.py https://<api>` scores the whole deployed system
 > (needs only the standard library); keep `data/heldout_eval.json` out of training so it stays honest.

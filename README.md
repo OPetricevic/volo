@@ -179,6 +179,7 @@ This starts: Postgres (5432), Redis (6379), Go API with hot-reload (8080), Jupyt
 |----------|-------------|
 | [SPEC.md](./SPEC.md) | Full project specification |
 | [DECISIONS.md](./DECISIONS.md) | 16 architecture decisions with reasoning |
+| [Docs site](https://opetricevic.github.io/volo-docs/) | Browsable documentation (architecture, API reference, clients, model, operations); source in the `volo-docs` repo |
 | [DOCS.md](./DOCS.md) | Documentation index (links to all docs) |
 | [TODO.md](./TODO.md) | Current task list |
 | [ORACLEHOST_DEPLOYMENT_GUIDE.md](./volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md) | OracleHost-specific deployment handoff based on the live server and platform contract |

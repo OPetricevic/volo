@@ -1,0 +1,39 @@
+name: Staging monitor
+
+# Runs the post-deploy smoke test against staging every 15 minutes, so a broken staging is noticed
+# without waiting for the next deploy. GitHub emails the person who last edited this schedule when a
+# run fails. (GitHub may delay scheduled runs by several minutes, and pauses schedules in a repo with
+# no activity for 60 days.)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-monitor
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke test staging
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: volo-api/go.mod
+          cache-dependency-path: volo-api/go.sum
+      - name: Smoke test
+        working-directory: volo-api
+        env:
+          API_DOMAIN: ${{ vars.ORACLE_API_DOMAIN }}
+          SMOKE_ORIGIN: ${{ vars.SMOKE_ORIGIN }}
+        run: |
+          # A fixed device id keeps monitoring from creating a new device every run.
+          go run ./cmd/smoke -url "https://${API_DOMAIN}" -origin "${SMOKE_ORIGIN}" -device-id smoke-scheduled -wait 60s

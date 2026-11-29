@@ -32,7 +32,7 @@ Only if you use the API (sign in or sync):
 | Macros and settings | Sync across your devices | |
 | Device id/name/platform, session token hash | Keep you signed in per device | Tokens are stored hashed |
 
-Volo does **not** read your browsing history, page contents or passwords. It does not sell data and
+Volo does **not** read your browsing history, page contents or passwords, and the extension does not send the address of the page you are on. It does not sell data and
 contains no advertising or third-party analytics.
 
 ## Third-party services

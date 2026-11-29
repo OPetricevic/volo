@@ -163,12 +163,11 @@ export async function isAuthenticated(): Promise<boolean> {
  */
 export async function sendCommand(
   transcript: string,
-  currentUrl?: string
+  _currentUrl?: string // accepted for the retry queue's shape; deliberately NOT sent (data minimisation)
 ): Promise<CommandResponse | null> {
   const result = await request<CommandResponse>("POST", "/command", {
     transcript,
     context: {
-      current_url: currentUrl || "",
       timestamp: new Date().toISOString(),
     },
   });

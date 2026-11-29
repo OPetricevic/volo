@@ -44,7 +44,6 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 
 ## Known gaps (found while building; decide when to fix)
 
-- [ ] **Account deletion is a soft delete** (`deleted_at`): email + command history stay in the DB forever. `PRIVACY.md` says so honestly; add a purge job (the schema already cascades `ON DELETE CASCADE` from `users`) before a public launch / for GDPR erasure.
 - [ ] **Model quality is unproven.** The shipped model was trained on ~440 templated examples (SNIPS download failed offline), so its 100% eval accuracy is meaningless. Collect real transcripts, retrain (`volo-model/README.md`), and re-run the Go ONNX tests.
 - [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
 - [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
@@ -64,6 +63,12 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [x] `ci.yml` + deploy workflow (staging on push to main, manual production, rollback by image tag, model checksum, smoke test)
 - [x] `cmd/smoke` post-deploy check
 - [x] Fixed: desktop vite config was never loaded (wrong file name); installer/portable artifact name clash
+
+### Operations (staging)
+- [x] `staging-monitor.yml`: smoke test every 15 min (fixed device id, clears its own history)
+- [x] Load test on staging: 100 users / 60 s -> 5170 requests, p95 96 ms, 0% errors; stress run (think 100 ms) -> 6000 ok + 3182 x 429, zero 5xx
+- [x] Backup + restore drill on staging passed (platform nightly backups, 60-day retention; see `volo-api/docs/BACKUP_RESTORE.md`). **Gap: backups are on the same disk, no off-site copy**
+- [x] Account erasure: deactivated accounts are permanently purged after `VOLO_ACCOUNT_RETENTION_DAYS` (default 30) by a daily job; audit logs de-identified
 
 ### Staging clients
 - [x] Staging extension (`Volo (Staging)`, fixed ID) and unsigned desktop installer (`Volo-Staging-Setup-0.1.0.exe`) built locally against the staging API; verified API URL baked in, no localhost

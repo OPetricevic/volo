@@ -254,15 +254,33 @@ func (h *HybridParser) Parse(transcript string) Result {
     ml := h.model.Parse(transcript)
     if ml == nil { return result }
 
-    // Model and rules agree: keep the rules' site/query/URL.
-    if ml.Action == result.Action { /* confidence = the higher of the two */ return result }
+    // The model sometimes calls "search wikipedia for X" a plain search; naming a known site as the
+    // place to search is explicit, so that verdict is overridden to open-and-search.
+    action := ml.Action
+    if action == "search" && looksLikeSiteSearch(transcript) { action = "open-and-search" }
 
-    // Otherwise the model's intent wins (it carries no site or query).
-    return *ml
+    // Model and confident rules (>= 0.80) agree: keep the rules' site/query/URL.
+    if action == result.Action && result.Confidence >= ruleAgreeConfidence { return result }
+
+    // Otherwise the model's intent wins and extractEntities fills in site, query and URL.
+    res := extractEntities(action, transcript)
+    res.Action, res.Confidence = action, ml.Confidence
+    return res
 }
 ```
 
 **Why model-first.** On 100 unseen hand-written phrasings the rules alone were right 27% of the time and the model 71%. The earlier policy (rules first; the model only if more confident than the rules) scored 52%: the model is under-confident, so its correct answers lost to the rules' default 0.6, and the loose rules ("open X") claimed 0.9 while being wrong more often than right. The model-first policy scored 71% on the deployed API with model 0.1.0; after the 2026-11-29 retrain (model 0.2.0) the deployed system scores 96% on that set and 88% on a second, cleaner one (see `volo-model/README.md`). Re-measure after any change with `python volo-model/scripts/eval_api.py https://<api>`.
+
+### Entity extraction (`internal/intent/extract.go`)
+
+The model returns only an intent, so a model-decided result used to have no site, query or URL. `extractEntities` now fills them in with rules:
+
+- A registry of about 90 well-known sites (name, home URL, search URL template), matched longest name first (`google maps` beats `google`).
+- `navigate`: Target is the site, URL its home page. `open-and-search`: Target, Query and the site's search URL (a Google search of "site query" when the site has no known search URL). `open-and-play`: the site if one from the registry is named, otherwise YouTube; Query is the media with the play verbs stripped. `search`: Query with request words stripped ("tell me about X" becomes "X"), Google URL.
+- `browser-control`: Query holds a canonical control name (`back`, `forward`, `reload`, `new-tab`, `close-tab`, `next-tab`, `previous-tab`, `scroll-up`, `scroll-down`, `scroll-top`, `scroll-bottom`, `zoom-in`, `zoom-out`, `zoom-reset`, `bookmark`, `print`, `fullscreen`, `exit-fullscreen`, `incognito`, `reopen-tab`, `stop`, `duplicate-tab`, `mute-tab`, `home`, `find-in-page`); no URL.
+- Unknown sites: the name is guessed from the sentence shape ("find X on rei" gives Target `rei`) and the URL is a Google search for "name query", never an invented domain. Weak spot: unknown multi-word sites and unusual phrasings.
+
+Tests: `extract_test.go` is a development table (tuned against, all pass) and `extract_fresh_test.go` holds phrasings written after the code was frozen (59 of 60 on the first run; the miss was fixed and moved to the development table). Both were written by the code's author, so real accuracy is lower. Sending 11 unseen phrasings to staging gave 9 fully right; the 2 wrong ones were the model misreading verbs it never saw ("swing by", "hop on"), not extraction.
 
 ---
 

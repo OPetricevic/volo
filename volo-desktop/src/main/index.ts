@@ -8,6 +8,7 @@ import {
   nativeImage,
   net,
   safeStorage,
+  session,
   shell,
 } from "electron";
 import fs from "fs";
@@ -18,6 +19,7 @@ import { initAutoUpdater } from "./updater";
 import { validateApiRequest, type FetchFn } from "./apiProxy";
 import { createApiSession } from "./apiSession";
 import { createTokenStore } from "./tokenStore";
+import { createTranscriber, validateSamples, type Transcriber } from "./transcribe";
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -38,6 +40,7 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(() => {
+  restrictPermissions();
   createWindow();
   createTray();
   registerShortcuts();
@@ -95,6 +98,16 @@ function createWindow() {
       mainWindow?.hide();
     }
   });
+}
+
+// Only the app's own window may use the microphone (for dictation); everything else is refused.
+function restrictPermissions() {
+  const allowed = (webContents: Electron.WebContents | null, permission: string) =>
+    permission === "media" && webContents !== null && webContents === mainWindow?.webContents;
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) =>
+    callback(allowed(webContents, permission))
+  );
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => allowed(webContents, permission));
 }
 
 // ─── Tray ────────────────────────────────────────────────
@@ -186,6 +199,31 @@ ipcMain.handle("api:request", async (_e, raw: unknown) => {
     return await getApiSession().request(validateApiRequest(raw));
   } catch (err) {
     return { status: 0, body: err instanceof Error ? err.message : "request failed" };
+  }
+});
+
+// Dictation: the renderer records the microphone and sends 16 kHz samples; the speech model runs here, on
+// this machine (see transcribe.ts). Only the app's own window may call it.
+let transcriber: Transcriber | null = null;
+function getTranscriber() {
+  transcriber ??= createTranscriber({
+    cacheDir: join(app.getPath("userData"), "models"),
+    onProgress: (p) => mainWindow?.webContents.send("dictation:progress", p),
+  });
+  return transcriber;
+}
+
+ipcMain.handle("dictation:status", (e) => ({
+  ready: e.sender === mainWindow?.webContents && (transcriber?.isReady() ?? false),
+}));
+
+ipcMain.handle("dictation:transcribe", async (e, samples: unknown) => {
+  if (e.sender !== mainWindow?.webContents) return { error: "not allowed" };
+  try {
+    return { text: await getTranscriber().transcribe(validateSamples(samples)) };
+  } catch (err) {
+    console.error("[Dictation] failed:", err);
+    return { error: err instanceof Error ? err.message : "transcription failed" };
   }
 });
 

@@ -20,6 +20,14 @@ the audio. How that provider handles it is governed by its own privacy policy. T
 only used while Volo is listening, and you can turn voice off at any time ("Off" / "Click to Talk"
 modes in the popup and desktop Settings).
 
+**Desktop dictation (the microphone button in the history chat) is different: it never sends audio
+anywhere.** The desktop app transcribes it on your PC with the open-source Whisper "tiny.en" model.
+The first time you use it, the app downloads that model (about 42 MB) once from Hugging Face
+(`huggingface.co`) and keeps it in the app's data folder; that download is the only network request
+involved, and it contains no audio and no information about you beyond what any web request reveals
+(your IP address). The microphone is used only while you are recording, and Windows asks for or lets
+you block microphone access in its own privacy settings.
+
 ## What Volo's servers store
 
 Only if you use the API (sign in or sync):
@@ -37,7 +45,8 @@ contains no advertising or third-party analytics.
 
 ## Third-party services
 
-- **Browser speech service** — see above.
+- **Browser speech service** — see above (browser extension only).
+- **Hugging Face** — hosts the Whisper model the desktop app downloads once for dictation (no audio is sent).
 - **Resend** — sends account emails (password reset, email verification) to your address.
 - **Sentry** — receives error reports from the API server for debugging, if enabled by the operator.
 - **Google** — only if you choose "Sign in with Google".

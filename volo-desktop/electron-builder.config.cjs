@@ -11,7 +11,23 @@ const config = {
   appId: staging ? "com.volo.desktop.staging" : "com.volo.desktop",
   productName: staging ? "Volo Staging" : "Volo",
   directories: { output: "release" },
-  files: ["out/**/*", "package.json"],
+  files: [
+    "out/**/*",
+    "package.json",
+    // Dictation (local Whisper through onnxruntime-node) ships for Windows x64 only: drop the other
+    // platforms' binaries and the browser/WASM runtime, which together would add about 300 MB.
+    "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
+    "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
+    // GPU (DirectML) libraries: dictation runs on the CPU, so these are dead weight (about 38 MB).
+    "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/{DirectML,dxcompiler,dxil}.dll",
+    "!node_modules/onnxruntime-web/**",
+    "!node_modules/@img/sharp-wasm32/**",
+  ],
+  // Native libraries must be real files on disk (the .node addon loads onnxruntime.dll next to it).
+  asarUnpack: [
+    "node_modules/onnxruntime-node/bin/napi-v6/win32/x64/**",
+    "node_modules/@img/sharp-win32-x64/**",
+  ],
   win: {
     target: staging ? ["nsis"] : ["nsis", "portable"],
     icon: "assets/icon.ico",

@@ -7,10 +7,41 @@ export function SettingsView() {
   const [micMode, setMicMode] = useState<MicMode>("always");
   const [ollamaStatus, setOllamaStatus] = useState<"checking" | "running" | "stopped" | "not-installed">("checking");
   const [apiStatus, setApiStatus] = useState<"checking" | "connected" | "offline">("checking");
+  const [micNote, setMicNote] = useState<"" | "saving" | "saved" | "failed">("");
 
   useEffect(() => {
     checkStatuses();
+    loadSettings();
   }, []);
+
+  // The microphone mode is stored with the device on the Volo API, so the extension picks it up too.
+  async function loadSettings() {
+    try {
+      const res = await apiFetch("/api/v1/settings");
+      const mode = (await res.json())?.data?.mic_mode;
+      if (mode === "always" || mode === "once" || mode === "off") setMicMode(mode);
+    } catch {
+      /* offline: keep the default */
+    }
+  }
+
+  async function chooseMicMode(mode: MicMode) {
+    const previous = micMode;
+    setMicMode(mode);
+    setMicNote("saving");
+    try {
+      const res = await apiFetch("/api/v1/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mic_mode: mode }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setMicNote("saved");
+    } catch {
+      setMicMode(previous);
+      setMicNote("failed");
+    }
+  }
 
   async function checkStatuses() {
     // Check API
@@ -45,24 +76,30 @@ export function SettingsView() {
       <div className="px-6 py-5 max-w-3xl space-y-6">
         {/* Microphone */}
         <SettingsSection title="Microphone">
+          <p className="text-[11px] text-[var(--text-muted)] mb-2.5 px-1">
+            Used by the Volo browser extension (the desktop app has no voice input yet). Saved to your device
+            {micNote === "saving" && " — saving…"}
+            {micNote === "saved" && " — saved."}
+            {micNote === "failed" && " — could not save (offline?)."}
+          </p>
           <div className="space-y-2">
             <RadioOption
               label="Always Listen"
               description="Continuously listens for 'Hey Volo'"
               checked={micMode === "always"}
-              onChange={() => setMicMode("always")}
+              onChange={() => chooseMicMode("always")}
             />
             <RadioOption
               label="Click to Talk"
               description="Activate with Ctrl+Shift+V or click the mic button"
               checked={micMode === "once"}
-              onChange={() => setMicMode("once")}
+              onChange={() => chooseMicMode("once")}
             />
             <RadioOption
               label="Off"
               description="Voice disabled — text input only"
               checked={micMode === "off"}
-              onChange={() => setMicMode("off")}
+              onChange={() => chooseMicMode("off")}
             />
           </div>
         </SettingsSection>
@@ -94,16 +131,24 @@ export function SettingsView() {
                 <span className="text-[13px] font-medium text-[var(--accent)]">U</span>
               </div>
               <div>
-                <p className="text-[13px] font-medium text-[var(--text)]">Anonymous User</p>
-                <p className="text-[11px] text-[var(--text-muted)]">Sign in to sync across devices</p>
+                <p className="text-[13px] font-medium text-[var(--text)]">Anonymous device</p>
+                <p className="text-[11px] text-[var(--text-muted)]">Accounts and cross-device sync are not available yet</p>
               </div>
             </div>
             <div className="mt-4 flex gap-2">
-              <button className="px-4 py-2 text-[12px] font-medium bg-[var(--accent)] text-white rounded-lg hover:bg-[var(--accent-hover)] transition">
-                Sign in with Google
+              <button
+                disabled
+                title="Coming soon"
+                className="px-4 py-2 text-[12px] font-medium bg-[var(--accent)] text-white rounded-lg opacity-40 cursor-not-allowed"
+              >
+                Sign in with Google · soon
               </button>
-              <button className="px-4 py-2 text-[12px] font-medium border border-[var(--border)] text-[var(--text-muted)] rounded-lg hover:text-[var(--text)] hover:bg-[rgba(255,255,255,0.03)] transition">
-                Create Account
+              <button
+                disabled
+                title="Coming soon"
+                className="px-4 py-2 text-[12px] font-medium border border-[var(--border)] text-[var(--text-muted)] rounded-lg opacity-40 cursor-not-allowed"
+              >
+                Create Account · soon
               </button>
             </div>
           </div>

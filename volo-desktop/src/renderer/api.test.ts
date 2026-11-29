@@ -132,6 +132,26 @@ describe("createApiClient", () => {
     await expect(noToken.apiFetch("/api/v1/history")).rejects.toThrow(/registration failed/);
   });
 
+  it("managedAuth: forwards requests untouched and never registers or sends a token", async () => {
+    const api = fakeApi();
+    const store = memoryStore("should-not-be-used");
+    const { apiFetch } = createApiClient({ transport: api.transport, store, managedAuth: true });
+
+    const res = await apiFetch("/api/v1/history?page=1", { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } });
+    expect(res.status).toBe(401); // the fake needs a token, and the renderer rightly adds none
+    expect(api.calls).toHaveLength(1);
+    expect(api.calls[0]).toMatchObject({ method: "POST", path: "/api/v1/history?page=1", body: "{}" });
+    expect(api.calls[0].headers?.Authorization).toBeUndefined();
+    expect(api.registrations()).toBe(0);
+    expect(store.token).toBe("should-not-be-used");
+  });
+
+  it("managedAuth: still reports an unreachable API clearly", async () => {
+    const transport = async (): Promise<ApiResult> => ({ status: 0, body: "ECONNREFUSED" });
+    const { apiFetch } = createApiClient({ transport, store: memoryStore(), managedAuth: true });
+    await expect(apiFetch("/api/v1/history")).rejects.toThrow(/Cannot reach the Volo API/);
+  });
+
   it("can register again after a failed registration", async () => {
     let n = 0;
     const transport = async (req: ApiRequest): Promise<ApiResult> => {

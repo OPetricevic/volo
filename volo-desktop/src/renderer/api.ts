@@ -3,9 +3,9 @@
  *
  * - Calls go through the main process (IPC) when running in Electron, so CORS never applies
  *   (the packaged UI is served from file://). In a plain browser it falls back to fetch.
- * - The protected API routes need a JWT. The first call registers an anonymous device
- *   (POST /api/v1/auth/device), stores the token and sends it as `Authorization: Bearer ...`.
- *   A 401 triggers one re-registration and one retry, never a loop.
+ * - The protected API routes need a JWT. In Electron the main process owns it (apiSession.ts: registers
+ *   an anonymous device, keeps the token encrypted, retries once on 401) and the renderer never sees it.
+ *   In a plain browser this file does the same itself, with the token in localStorage.
  */
 import { config } from "./config";
 
@@ -52,8 +52,13 @@ function toResponse(r: ApiResult): ApiResponse {
   };
 }
 
-export function createApiClient(opts: { transport: ApiTransport; store: TokenStore }) {
-  const { transport, store } = opts;
+/**
+ * `managedAuth: true` means the transport owns authentication (the Electron main process registers the
+ * device, holds the token and retries on 401), so the renderer just forwards requests and never touches
+ * a token. Without it (plain browser fallback) this client does that itself with `store`.
+ */
+export function createApiClient(opts: { transport: ApiTransport; store: TokenStore; managedAuth?: boolean }) {
+  const { transport, store, managedAuth = false } = opts;
   let registering: Promise<string> | null = null;
 
   async function register(): Promise<string> {
@@ -92,6 +97,12 @@ export function createApiClient(opts: { transport: ApiTransport; store: TokenSto
   }
 
   async function apiFetch(path: string, init: { method?: string; body?: string; headers?: Record<string, string> } = {}): Promise<ApiResponse> {
+    if (managedAuth) {
+      const res = await transport({ method: init.method ?? "GET", path, headers: init.headers, body: init.body });
+      if (res.status === 0) throw new Error(`Cannot reach the Volo API: ${res.body}`);
+      return toResponse(res);
+    }
+
     if (PUBLIC_PATHS.has(path.split("?")[0])) {
       const res = await send(path, init, null);
       if (res.status === 0) throw new Error(`Cannot reach the Volo API: ${res.body}`);
@@ -171,6 +182,7 @@ let defaultClient: ReturnType<typeof createApiClient> | null = null;
 
 /** Authenticated request to the Volo API: `apiFetch("/api/v1/history?page=1")`. */
 export function apiFetch(path: string, init?: { method?: string; body?: string; headers?: Record<string, string> }): Promise<ApiResponse> {
-  defaultClient ??= createApiClient({ transport: defaultTransport, store: browserStore() });
+  const inElectron = typeof window !== "undefined" && !!window.volo?.apiRequest;
+  defaultClient ??= createApiClient({ transport: defaultTransport, store: browserStore(), managedAuth: inElectron });
   return defaultClient.apiFetch(path, init);
 }

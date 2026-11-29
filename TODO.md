@@ -1,6 +1,6 @@
 # TODO — Volo
 
-_Last synced with the code: 2026-11-28._
+_Last synced with the code: 2026-11-29._
 
 ## Needs you (accounts, servers, a human at the machine)
 
@@ -10,31 +10,24 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [ ] Google OAuth: Google Cloud Console → enable Identity API → OAuth 2.0 credentials → `VOLO_GOOGLE_CLIENT_ID` + `VOLO_GOOGLE_CLIENT_SECRET`
 - [ ] Resend: create account, verify sending domain → `VOLO_RESEND_API_KEY` (password reset + email verification need it); set `VOLO_RESET_PASSWORD_URL` / `VOLO_VERIFY_EMAIL_URL` to the real site
 - [ ] Sentry: create Go project → `VOLO_SENTRY_DSN`
-- [ ] Domain: A records for `api.volo.yourdomain.com` + `volo.yourdomain.com` → VM IP; set `VITE_API_URL`/`DEFAULT_API_URL` in `volo-desktop/src/renderer/config.ts` and the extension's `API_BASE` to the real URL
-- [ ] Set `VOLO_CORS_ORIGINS` to the real origins (not `*`) and `VOLO_ENVIRONMENT=production`
 - [ ] Chrome Web Store developer account ($5) — listing copy + permission justifications are ready in `volo-extension/STORE_LISTING.md`
 - [ ] GitHub Releases: `build.publish` already points at `OPetricevic/volo`; publish with `GH_TOKEN` set (`npx electron-builder --win --publish always`)
 - [ ] Windows code signing certificate (without one, SmartScreen warns on the installer)
-- [ ] Prometheus + Grafana, Caddy + TLS, Postgres backup cron on the VM (see `volo-api/docs/DEPLOYMENT.md`)
 
-### First CI run + staging wiring (see `DEPLOYMENT_PLAN.md` Phase 0/1)
-- [ ] Push to a **branch and open a PR first** so `ci.yml` runs (it is the first real test of the Docker image build and the Postgres/migration integration tests — none of that could run on this PC)
-- [ ] Publish the model: `.\scripts\model-checksum.ps1`, then run the `gh release create model-0.1.0 ...` command it prints (the deploy fails without it, on purpose)
-- [ ] GitHub environments `dev` + `production` (production: add required reviewers): variables `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`, `ORACLE_API_DOMAIN`, `ORACLE_PORT`, `GHCR_IMAGE`, `SMOKE_ORIGIN`; secrets `ORACLE_SSH_KEY`, `ORACLE_KNOWN_HOSTS` (details in the OracleHost guide, "Workflow Reference")
-- [ ] Staging server env: explicit `CORS_ALLOWED_ORIGINS` including `chrome-extension://pabajllokeehmijokaoflbbfibfmhiga`
-- [ ] **DNS:** the staging and production API hostnames already have Caddy routes on the server but returned NXDOMAIN; add A records pointing at the VM
-- [ ] **GHCR access:** after the first image push, set the `volo-api` package to Public (GitHub > Packages > Package settings), or `docker login ghcr.io` on the server with a read-only token. Without one of these `deploy-oracle-app` fails at `docker pull`
-- [ ] The server is **ARM64**; CI builds `linux/arm64` on `ubuntu-24.04-arm` runners (free because the repo is public)
+### Staging: done. Production still needs
+Staging is fully wired and healthy (API, DNS, TLS, CORS, CI deploy, smoke test every 15 min, backups). For production:
+- [ ] A **production** deploy user + GitHub `production` environment with required reviewers (vars `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_APP_ID`, `ORACLE_API_DOMAIN`, `GHCR_IMAGE`, `SMOKE_ORIGIN`; secrets `ORACLE_SSH_KEY`, `ORACLE_KNOWN_HOSTS`; see the OracleHost guide "Workflow Reference")
+- [ ] Production DNS (the API hostname must be **one level** below a Cloudflare-managed zone for the free cert, or DNS-only with Caddy's Let's Encrypt cert like staging) and a landing domain
+- [ ] Production server env: fresh secrets (not reused from staging), explicit `CORS_ALLOWED_ORIGINS` (store extension ID, desktop none needed, landing), `VOLO_ENVIRONMENT=production`
+- [ ] **Off-site backups** (platform backups share the VM's disk; see `volo-api/docs/BACKUP_RESTORE.md`)
 
 ### Deploy
-- [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)
+- [x] Staging API deployed on the VM (Postgres + Redis native, API in Docker behind Caddy). Production deploy still to do (see above)
 - [x] Landing deployed: Cloudflare Workers static assets, auto-deploys from GitHub `main` (root `volo-landing`, config in `volo-landing/wrangler.jsonc`, headers in `public/_headers`); custom domain `volo-dev.petricevicsystems.com` (Cloudflare's free cert only covers one subdomain level, so `dev.volo.…` isn't possible). Production domain still to decide
 
 ### Manual testing
-- [ ] End-to-end: speak → extension → API → Postgres → verify history row (needs the stack running)
+- [ ] **You:** end-to-end on staging: load the extension (landing page / GitHub release `staging-0.1.0`), speak, check the popup History tab. (API side is verified by the smoke test; the extension and installer have never been run by a human against staging)
 - [ ] Desktop app with Ollama running (install Ollama, then use Settings/installer option)
-- [ ] Extension in Chrome: load `volo-extension/dist`, speak, verify
-- [ ] Run the load test against the real stack: `go run ./cmd/loadtest -users 100 -duration 30s` (in `volo-api`)
 - [ ] Test the installer end to end on a clean Windows machine/VM (optional-AI page, Ollama download, uninstall)
 
 ### Docs
@@ -45,8 +38,8 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 ## Known gaps (found while building; decide when to fix)
 
 - [ ] **Model quality (measured 2026-11-29, see `volo-model/README.md`).** On 100 unseen hand-written phrasings: rules only 27%, ONNX model only 71%, **deployed hybrid 52%** (templated eval says 100%, which is meaningless). Causes: the model is under-confident (so it rarely overrides the rules' default 0.6) and the rules are wrong 10 of 18 times when "confident". A model verdict also carries no site/query, so it can't just replace the rules. Plan: collect real (opt-in) transcripts, retrain with more varied data and more epochs, add entity extraction (site + query) for model-decided intents, then change the hybrid policy and re-run `volo-model/scripts/eval_api.py`.
-- [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
-- [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
+- [x] Model artifact distribution: solved. CI downloads `intent.onnx` from the `model-0.1.0` GitHub pre-release (sha256-checked) and bakes it into the image; `volo-api/models/intent.onnx` stays gitignored.
+- [ ] Docker Desktop on this PC still fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Dockerun` was moved to `run.stale-backup`, which you can delete). Not blocking: the image is built by CI (linux/arm64) and runs on staging; only local `docker-compose` flows are untested.
 - [ ] Windows builds with electron-builder need **Developer Mode** (or an elevated shell) for the code-signing tool cache to extract; locally use `-c.win.signAndEditExecutable=false` for unsigned test builds.
 - [ ] Landing page copy review (headlines, descriptions) — needs your voice.
 

@@ -28,7 +28,7 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 
 ### Deploy
 - [ ] Deploy API + Postgres + Redis to the VM (`volo-api/docs/ORACLEHOST_DEPLOYMENT_GUIDE.md`)
-- [ ] Deploy landing page — static `dist/` (Cloudflare Pages at `dev.volo…`, needs your account + DNS record; `vercel.json` if you choose Vercel). Its download buttons point at GitHub `releases/latest`, which has no desktop/extension release yet (404 until the first one)
+- [x] Landing deployed: Cloudflare Workers static assets, auto-deploys from GitHub `main` (root `volo-landing`, config in `volo-landing/wrangler.jsonc`, headers in `public/_headers`); custom domain `volo-dev.petricevicsystems.com` (Cloudflare's free cert only covers one subdomain level, so `dev.volo.…` isn't possible). Production domain still to decide
 
 ### Manual testing
 - [ ] End-to-end: speak → extension → API → Postgres → verify history row (needs the stack running)
@@ -67,6 +67,7 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 
 ### Staging clients
 - [x] Staging extension (`Volo (Staging)`, fixed ID) and unsigned desktop installer (`Volo-Staging-Setup-0.1.0.exe`) built locally against the staging API; verified API URL baked in, no localhost
+- [x] GitHub pre-release `staging-0.1.0` (CI-built extension zip + unsigned installer); landing download buttons point at it
 - [x] `build-staging-clients.yml`: manual workflow that builds both on GitHub runners and attaches them to the run (nothing published)
 
 ### Desktop API connectivity (found by checking the desktop against the staging API)

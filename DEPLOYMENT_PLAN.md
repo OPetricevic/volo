@@ -86,7 +86,7 @@ Go/no-go checklist:
 ## 4b. Versioning
 
 Volo is pre-1.0, so everything is versioned **0.x** and GitHub releases are marked **pre-release** until we decide it is ready for 1.0.0:
-extension, desktop and landing are `0.1.0`; the model release is `model-0.1.0` (bump the minor, e.g. `model-0.2.0`, when the
+extension, desktop and landing are `0.1.0`; the model release is `model-0.2.0` (bump the minor, e.g. `model-0.2.0`, when the
 model is retrained, and point `MODEL_RELEASE_TAG` at it). Desktop releases stay normal (non-pre-release) GitHub releases for now
 because electron-updater ignores pre-releases unless `allowPrerelease` is set.
 

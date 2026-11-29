@@ -1,0 +1,1147 @@
+[
+ {
+  "text": "can you play sleep music",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i want to find information about the great barrier reef for me",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna look up wireless mouse on coursera",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "please navigate forward",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna hear classical music thanks",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "please play some bossa nova",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "could you go back real quick",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you navigate back",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "play me some ocean waves real quick",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and browse ebay for wireless mouse for me",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "hey take me to prime video",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna switch to the next tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "just tiktok for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "synonyms for happy",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i need to search premier league scores in netflix",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "just navigate back for me",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and open linkedin",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "um go to ebay and look up public speaking tips real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "hey see what audible has on tax software",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "over on quora find yoga for beginners",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna start trap beats on amazon music",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i need to open wikipedia and search for dungeon crawler games",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "data science internships",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "hey look up standing desk on outlook now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "hey show me the bing website now",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i want to queue up classic rock",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "um get me to npm real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "can you queue acoustic guitar covers on amazon music for me",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "can you open dev to and find the french revolution",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "could you play my discover weekly on pandora",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "um open a private tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and start video game music on apple music for me",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna read about the roman empire",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "hey let's listen to video game music",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "print the page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i need to take me back",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i want to play party music on youtube music please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "vintage cameras",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "please switch to the previous tab thanks",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "hey over on ebay find dungeon crawler games",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "hey i want to know about photosynthesis now",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "could you play salsa now",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "hey put movie soundtracks on vimeo please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to jump to zoom thanks",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "go to the yahoo finance homepage for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "um find stock market basics on pypi real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna look up ramen near me on outlook",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna duplicate this tab thanks",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "use google maps to find mortgage rates",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "get me to vimeo",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "please open disney plus and search for resume templates",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "create a new tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "please search quantum computing please",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "take me over to yelp",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "can you open notion real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "please look up open source licenses on facebook",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "hey bookmark the page real quick",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you show me my photos",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "hey read about machine learning now",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "uh see what pinterest has on alan turing real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "please launch prime video for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "what is quantum computing now",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i want to open gitlab and search for sourdough recipes now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "uh why do cats purr",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "please go to youtube music and play video game music real quick",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "could you go to the next tab now",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "uh page up",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "home workout plans",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "look up product manager jobs",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i want to open facebook and find product manager jobs",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "please jump to steam thanks",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "um i need to check udemy now",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "could you go to khan academy and look up python tutorial",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i want to start playing a true crime podcast",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "uh kill this tab for me",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "could you pull up zoom now",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "play relaxing piano music real quick",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "um can you play study beats please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "booking please",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i want video game music playing",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and start playing focus music please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "okay browse audible for camping tents real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "can you show me the khan academy website",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "what do you know about the periodic table",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to go on over to cnn for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "can you browse pinterest for baby strollers",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "okay over on audible find garden tools please",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "uh show me results for quantum computing",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "um take me over to my photos",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna head over to product hunt",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "on linkedin look for baby strollers",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "could you type film cameras into medium",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "um use x to find calculus help now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "see what github has on winter jackets now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and look on craigslist for election results now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "um i wanna hear lofi hip hop",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and search for react hooks on dropbox",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "open an incognito window now",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and look on booking for design systems",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna reopen the last tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you go to tidal and play lofi hip hop please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "mute this tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "on hacker news look for usb c hubs",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "uh can you find alan turing on the new york times",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i need to go to youtube music and play queen",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i need to check my inbox real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "how far is the moon",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna stop this page from loading thanks",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you bring up ebay",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and launch twitch for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "okay when was the eiffel tower built",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "scroll up a little",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna see the guardian",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "let me see npm now",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "do a reddit search for design systems",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to show me results for the speed of light",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "um turn on the news podcast thanks",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "so pinterest home workout plans",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "just head over to etsy please",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "stop the page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "duplicate this tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "please print the page please",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "um show me the prime video website",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "go to yelp and look up cast iron pans",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "print this",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "just open bandcamp play classic rock",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "hey just medium",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "google hotels in rome",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "please queue up synthpop",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "so return to the last page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "what causes the northern lights",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i want to get me to spotify",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "um i want to go to chatgpt",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i need to find stock market basics on unsplash",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna take me over to bing",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to go to chatgpt and look up mechanical keyboards thanks",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "um let's hear my discover weekly",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "launch whatsapp web",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "open a private tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "play me some deep house please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "hey right tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i need to search the new york times for carbon fibre bikes",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "look up how do vaccines work",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "can you throw on billie eilish please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "hey put on some mellow vibes",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to hear morning coffee music for me",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i need to search espn for ergonomic chairs",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and launch walmart for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "please search the web for the human genome for me",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna open up my downloads folder",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "so open craigslist and search for spanish lessons for me",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "could you put workout music on pandora please",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "shut this tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "just bring up google calendar",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "my messages please",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "please show me the google docs website",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "just show me zoom real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "uh i wanna hear salsa",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "uh i want to go to duckduckgo",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "convert ten miles to kilometers",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "please go down the page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "who is the president of france please",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "could you take me to apple music real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "cast iron pans",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to hear some opera for me",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to pull up pexels",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "decrease the zoom",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "let's hear sleep music",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "so can you play acoustic guitar covers",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and navigate to bing real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "so tell me about black holes",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "what to do in paris for a weekend",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "hey airbnb baby strollers",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "okay i wanna see github real quick",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "linkedin for baby strollers thanks",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "could you go to zoom",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "okay how tall is mount everest",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i want to type board games for two into airbnb real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "how to start a vegetable garden",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "throw on party music thanks",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "so could you take me to quora",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "so go fullscreen",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "back",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna load pexels",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "find election results",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna bring up reddit",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "so i need a new tab please",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "please go to google maps and look up design systems",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "can you learn about the roman empire",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "can you visit my playlists",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "okay let me see dropbox",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "npm look up home workout plans real quick",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "okay return to the last page real quick",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna open the my photos website for me",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "i need to navigate to etsy",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "could you search for black holes",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "indie game soundtracks",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "so close this page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "um tab to the left",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna hear some mellow vibes",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "i want to queue up nirvana",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "clone this tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you load my feed",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "forward one page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "could you close tab",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "i'd like to hear acoustic guitar covers",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "google gaming chairs",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and scroll down the page",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "can you open my playlists",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "just go to the x homepage",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "find calculus help",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "go ahead and learn about the periodic table for me",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i need to put on some trap beats for me",
+  "intent": "open-and-play",
+  "source": "extra"
+ },
+ {
+  "text": "just check the new york times for remote work tools now",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "could you open the tripadvisor site",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "please find me public speaking tips over on github",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "i wanna see espn",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "what year did the berlin wall fall",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "find out how much protein do i need a day",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "uh exit fullscreen now",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "look up what time does the sun set today",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "um i need to check ebay",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "reload it real quick",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "um let me see medium now",
+  "intent": "navigate",
+  "source": "extra"
+ },
+ {
+  "text": "add this page to my bookmarks thanks",
+  "intent": "browser-control",
+  "source": "extra"
+ },
+ {
+  "text": "hey netflix alan turing please",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "okay khan academy look up ergonomic chairs",
+  "intent": "open-and-search",
+  "source": "extra"
+ },
+ {
+  "text": "so best pizza places in chicago",
+  "intent": "search",
+  "source": "extra"
+ },
+ {
+  "text": "i need to look on apple music for typescript generics",
+  "intent": "open-and-search",
+  "source": "extra"
+ }
+]

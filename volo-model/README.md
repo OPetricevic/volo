@@ -29,7 +29,9 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 
 > **Read this before trusting the model.** The default dataset is small and templated, so its 100% on
 > `data/eval.json` means nothing. `data/heldout_eval.json` holds 100 hand-written phrasings that avoid
-> the training templates; scoring the shipped model on it (2026-11-29):
+> the original training templates, and `data/heldout2_eval.json` holds 75 more that use sites and sentence
+> frames deliberately kept out of the extra training data (`scripts/generate_extra.py`), so it is the
+> honest generalisation test. Scoring the original shipped model on the first set (2026-11-29):
 >
 > | Setup | Held-out accuracy |
 > |---|---|
@@ -45,6 +47,19 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 > itself: it mislabels open-and-search, navigate and open-and-play phrasings as plain search. Fixing that
 > needs more and more varied training data, and a way to get the site/query when the model decides the
 > intent (it returns only an intent, so model-decided results carry no site or query).
+>
+> **Retrained 2026-11-29 (model 0.2.0)** with about 2,300 extra, more varied phrasings added to the
+> original set (`python scripts/generate_extra.py`, then `train.py`, which loads `extra_train.json` and
+> `extra_eval.json` when present; both held-out sets are never loaded). Model alone, int8 ONNX:
+>
+> | Test set | model 0.1.0 | model 0.2.0 |
+> |---|---|---|
+> | `heldout_eval.json` (100; shares some everyday frames and sites with the new training data, so it flatters 0.2.0) | 71% | 95% |
+> | `heldout2_eval.json` (75; unseen sites and frames) | 37% | 88% |
+>
+> Remaining misses are mostly sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha...) read
+> as plain search. The hybrid parser's measured number through the deployed API is in the table above and
+> is re-measured after each model deploy.
 >
 > Re-measure after any change: `python scripts/eval_api.py https://<api>` scores the whole deployed system
 > (needs only the standard library); keep `data/heldout_eval.json` out of training so it stays honest.

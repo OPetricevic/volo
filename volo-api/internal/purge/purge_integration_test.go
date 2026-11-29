@@ -30,16 +30,16 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, email string, deletedAt *time.Ti
 		t.Fatalf("insert user: %v", err)
 	}
 	stmts := []string{
-		`INSERT INTO credentials (id, user_id, provider, password_hash) VALUES (gen_random_uuid(), $1, 'password', 'x')`,
-		`INSERT INTO devices (id, user_id, device_id) VALUES (gen_random_uuid(), $1, 'dev-' || $1::text)`,
+		`INSERT INTO credentials (id, user_id, provider, password_hash) VALUES (gen_random_uuid(), $1::text::uuid, 'password', 'x')`,
+		`INSERT INTO devices (id, user_id, device_id) VALUES (gen_random_uuid(), $1::text::uuid, 'dev-' || $1::text)`,
 		`INSERT INTO sessions (id, user_id, device_id, token_hash, expires_at)
-		   SELECT gen_random_uuid(), $1, d.id, 'tok-' || $1::text, now() + interval '1 day' FROM devices d WHERE d.user_id = $1`,
-		`INSERT INTO commands (id, user_id, transcript, parsed_action) VALUES (gen_random_uuid(), $1, 'open youtube', 'open')`,
-		`INSERT INTO patterns (id, user_id, pattern_type, value) VALUES (gen_random_uuid(), $1, 'site', 'youtube')`,
-		`INSERT INTO tokens (id, user_id, type, token_hash, expires_at) VALUES (gen_random_uuid(), $1, 'password_reset', 'h-' || $1::text, now() + interval '1 day')`,
-		`INSERT INTO macros (id, user_id, trigger_phrase, name) VALUES (gen_random_uuid(), $1, 'morning', 'Morning')`,
+		   SELECT gen_random_uuid(), $1::text::uuid, d.id, 'tok-' || $1::text, now() + interval '1 day' FROM devices d WHERE d.user_id = $1::text::uuid`,
+		`INSERT INTO commands (id, user_id, transcript, parsed_action) VALUES (gen_random_uuid(), $1::text::uuid, 'open youtube', 'open')`,
+		`INSERT INTO patterns (id, user_id, pattern_type, value) VALUES (gen_random_uuid(), $1::text::uuid, 'site', 'youtube')`,
+		`INSERT INTO tokens (id, user_id, type, token_hash, expires_at) VALUES (gen_random_uuid(), $1::text::uuid, 'password_reset', 'h-' || $1::text, now() + interval '1 day')`,
+		`INSERT INTO macros (id, user_id, trigger_phrase, name) VALUES (gen_random_uuid(), $1::text::uuid, 'morning', 'Morning')`,
 		`INSERT INTO audit_logs (id, user_id, request_id, action, status, metadata, ip_address, user_agent)
-		   VALUES (gen_random_uuid(), $1, 'req-' || $1::text, 'login', 'ok', '{"email":"a@b.c"}', '203.0.113.9', 'Mozilla/5.0')`,
+		   VALUES (gen_random_uuid(), $1::text::uuid, 'req-' || $1::text, 'login', 'ok', '{"email":"a@b.c"}', '203.0.113.9', 'Mozilla/5.0')`,
 	}
 	for _, q := range stmts {
 		if _, err := pool.Exec(ctx, q, id); err != nil {

@@ -2,13 +2,19 @@ name: Build staging clients
 
 # Manual: builds the staging browser extension (zip) and the unsigned Windows desktop installer,
 # pointed at the staging API, and attaches them to the run as artifacts (kept 14 days).
-# Nothing is published or deployed. Download them from the run's Artifacts section.
+# By default nothing is published: download them from the run's Artifacts section.
+# Give `release_tag` (for example staging-0.1.0) to also create or update a GitHub pre-release with
+# both files attached and release notes that link the website, docs and staging API.
 
 on:
   workflow_dispatch:
     inputs:
       api_url:
         description: "Staging API base URL baked into the clients (https, not localhost)"
+        required: false
+        default: ""
+      release_tag:
+        description: "Optional: publish a GitHub pre-release with this tag (e.g. staging-0.1.0)"
         required: false
         default: ""
 
@@ -68,3 +74,43 @@ jobs:
           path: volo-desktop/release/Volo-Staging-Setup-*.exe
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publish pre-release
+    if: inputs.release_tag != ''
+    needs: [extension, desktop]
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          API_DOMAIN: ${{ vars.ORACLE_API_DOMAIN }}
+        run: |
+          {
+            echo "Early staging build, built by CI and pointed at the staging API. Not for production use."
+            echo
+            echo "- Extension: unzip, open chrome://extensions, enable Developer mode, Load unpacked."
+            echo "- Desktop: unsigned Windows installer (SmartScreen will warn). Installs side by side with any production Volo; no auto-update."
+            echo
+            echo "## Links"
+            echo
+            echo "- Website: https://volo-dev.petricevicsystems.com"
+            echo "- Documentation: https://opetricevic.github.io/volo-docs/"
+            echo "- Staging API health: https://${API_DOMAIN}/health"
+            echo "- Source: https://github.com/${GITHUB_REPOSITORY}"
+          } > notes.md
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file notes.md --prerelease --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* --prerelease --title "Volo ${TAG#staging-} (staging build)" \
+              --notes-file notes.md --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+          fi

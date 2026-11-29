@@ -201,15 +201,6 @@ export function Popup() {
           />
         )}
       </div>
-
-      <div className="px-3 pb-3 pt-2 border-t border-volo-border/30">
-        <button
-          className="w-full py-2 rounded-lg border border-volo-accent/30 bg-volo-accent/5 text-[11px] font-medium text-volo-accent hover:bg-volo-accent/10 transition"
-          onClick={() => chrome.tabs.create({ url: "https://api.volo.yourdomain.com/auth/google/start" })}
-        >
-          Sign in to sync across devices
-        </button>
-      </div>
     </div>
   );
 }

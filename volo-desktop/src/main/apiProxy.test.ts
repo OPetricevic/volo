@@ -42,7 +42,7 @@ describe("validateApiRequest", () => {
     expect(() => validateApiRequest({ method: "POST", path: "/api/v1/macros", body: "x".repeat(1000) })).not.toThrow();
   });
 
-  it("forwards only Content-Type (json) and a well-formed Bearer token", () => {
+  it("forwards only Content-Type (json); credentials from the renderer are dropped", () => {
     const req = validateApiRequest({
       method: "POST",
       path: "/api/v1/macros",
@@ -54,17 +54,16 @@ describe("validateApiRequest", () => {
         Host: "evil.example",
       },
     });
-    expect(req.headers).toEqual({ "Content-Type": "application/json", Authorization: "Bearer abc.def-123_~+/=" });
+    expect(req.headers).toEqual({ "Content-Type": "application/json" });
   });
 
-  it("drops a malformed Authorization header and non-JSON content types", () => {
+  it("drops non-JSON content types", () => {
     const req = validateApiRequest({
       method: "POST",
       path: "/api/v1/macros",
       headers: { Authorization: "Basic dXNlcjpwYXNz", "Content-Type": "text/html" },
     });
     expect(req.headers).toEqual({});
-    expect(validateApiRequest({ method: "GET", path: "/health", headers: { Authorization: "Bearer a b" } }).headers).toEqual({});
   });
 });
 

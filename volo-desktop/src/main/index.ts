@@ -7,12 +7,17 @@ import {
   ipcMain,
   nativeImage,
   net,
+  safeStorage,
   shell,
 } from "electron";
+import fs from "fs";
+import { randomUUID } from "crypto";
 import { join } from "path";
 import { OllamaManager } from "./ollama";
 import { initAutoUpdater } from "./updater";
-import { performApiRequest, validateApiRequest, type FetchFn } from "./apiProxy";
+import { validateApiRequest, type FetchFn } from "./apiProxy";
+import { createApiSession } from "./apiSession";
+import { createTokenStore } from "./tokenStore";
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -160,10 +165,25 @@ ipcMain.on("open-external", (_e, url: string) => {
 // Volo API calls for the renderer. The UI is served from file://, so direct browser fetches would be
 // blocked by CORS; the main process makes them instead and only for validated requests to the
 // API origin baked in at build time (see electron.vite.config.ts).
+// The session token lives only here (encrypted on disk with safeStorage); the renderer never sees it.
+let apiSession: ReturnType<typeof createApiSession> | null = null;
+function getApiSession() {
+  apiSession ??= createApiSession({
+    baseUrl: __VOLO_API_URL__,
+    fetchFn: net.fetch.bind(net) as unknown as FetchFn,
+    store: createTokenStore({
+      file: join(app.getPath("userData"), "volo-session.json"),
+      safeStorage,
+      fs,
+      newId: randomUUID,
+    }),
+  });
+  return apiSession;
+}
+
 ipcMain.handle("api:request", async (_e, raw: unknown) => {
   try {
-    const req = validateApiRequest(raw);
-    return await performApiRequest(__VOLO_API_URL__, req, net.fetch.bind(net) as unknown as FetchFn);
+    return await getApiSession().request(validateApiRequest(raw));
   } catch (err) {
     return { status: 0, body: err instanceof Error ? err.message : "request failed" };
   }

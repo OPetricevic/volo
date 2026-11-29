@@ -20,7 +20,7 @@ export function App() {
         {/* Titlebar */}
         <div className="drag-region h-9 flex items-center justify-between px-4 shrink-0 border-b border-[var(--border)]">
           <span className="text-[11px] text-[var(--text-faint)]">
-            {activeView === "chat" ? "Chat" : activeView === "history" ? "History" : "Settings"}
+            {{ chat: "Chat", history: "History", macros: "Macros", settings: "Settings" }[activeView]}
           </span>
           <div className="no-drag flex items-center gap-0.5">
             <button onClick={() => window.volo.minimize()} className="w-8 h-7 flex items-center justify-center rounded hover:bg-[var(--border)] text-[var(--text-faint)] hover:text-[var(--text-muted)] transition" aria-label="Minimize">

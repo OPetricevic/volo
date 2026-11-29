@@ -47,9 +47,6 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [ ] **Model quality is unproven.** The shipped model was trained on ~440 templated examples (SNIPS download failed offline), so its 100% eval accuracy is meaningless. Collect real transcripts, retrain (`volo-model/README.md`), and re-run the Go ONNX tests.
 - [ ] **Model artifact distribution:** `volo-api/models/intent.onnx` (64 MB) is gitignored. Decide: build it into the image from a release asset, Git LFS, or a mounted volume.
 - [ ] **Docker Desktop on this PC** fails to start (stale `dockerInference` socket; `%LOCALAPPDATA%\Docker\run` was moved to `run.stale-backup`). The Docker image build and `docker-compose` flows are therefore **untested**.
-- [ ] Desktop Settings view: mic mode is local state only and the account buttons ("Sign in with Google", "Create Account") do nothing. (API connectivity itself is fixed: the desktop now registers an anonymous device and calls the API through the main process. Real sign-in/sync is still to build.)
-- [ ] Desktop token is kept in the renderer's localStorage; moving it into the main process (Electron `safeStorage`) would be better once real accounts exist.
-- [ ] Desktop sidebar shows hard-coded demo conversations.
 - [ ] Windows builds with electron-builder need **Developer Mode** (or an elevated shell) for the code-signing tool cache to extract; locally use `-c.win.signAndEditExecutable=false` for unsigned test builds.
 - [ ] Landing page copy review (headlines, descriptions) — needs your voice.
 
@@ -63,6 +60,11 @@ Run `.\scripts\gen-secrets.ps1` first — it creates `.env` from `.env.example` 
 - [x] `ci.yml` + deploy workflow (staging on push to main, manual production, rollback by image tag, model checksum, smoke test)
 - [x] `cmd/smoke` post-deploy check
 - [x] Fixed: desktop vite config was never loaded (wrong file name); installer/portable artifact name clash
+
+### Desktop
+- [x] The session token now lives in the main process, encrypted with `safeStorage` (DPAPI); the renderer never sees it. Verified in real Electron against staging (token encrypted on disk, restart reuses the device)
+- [x] Settings: mic mode saves to the API; account buttons are disabled ("soon") instead of doing nothing; fake sidebar conversations replaced with your real recent commands; dead Search / Voice Log buttons removed
+- [ ] Still open: real sign-in/sync (needs Google OAuth credentials and the extension/desktop flow), and the desktop has no voice input yet
 
 ### Operations (staging)
 - [x] `staging-monitor.yml`: smoke test every 15 min (fixed device id, clears its own history)

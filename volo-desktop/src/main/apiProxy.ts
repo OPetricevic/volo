@@ -54,14 +54,14 @@ export function validateApiRequest(raw: unknown): ApiRequest {
     body = r.body;
   }
 
-  // Forward only what the API needs; everything else the renderer sends is dropped.
+  // Forward only what the API needs; everything else the renderer sends is dropped. Credentials are
+  // never accepted from the renderer: apiSession.ts adds the token in the main process.
   const headers: Record<string, string> = {};
   if (r.headers && typeof r.headers === "object") {
     for (const [k, v] of Object.entries(r.headers as Record<string, unknown>)) {
       if (typeof v !== "string") continue;
       const key = k.toLowerCase();
       if (key === "content-type" && /^application\/json\b/i.test(v)) headers["Content-Type"] = "application/json";
-      if (key === "authorization" && /^Bearer [A-Za-z0-9._~+/=-]+$/.test(v)) headers["Authorization"] = v;
     }
   }
 

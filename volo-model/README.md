@@ -57,9 +57,15 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 > | `heldout_eval.json` (100; shares some everyday frames and sites with the new training data, so it flatters 0.2.0) | 71% | 95% |
 > | `heldout2_eval.json` (75; unseen sites and frames) | 37% | 88% |
 >
+> Deployed on staging (model 0.2.0 plus the model-first hybrid policy), measured through the API with
+> `eval_api.py`: **96/100 on `heldout_eval.json`** (browser-control 20/20, navigate 20/20, open-and-play
+> 20/20, open-and-search 17/20, search 19/20) and **66/75 = 88% on `heldout2_eval.json`** (browser-control
+> 14/15, navigate 11/15, open-and-play 14/15, open-and-search 12/15, search 15/15). The 88% is the number
+> to trust.
+>
 > Remaining misses are mostly sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha...) read
-> as plain search. The hybrid parser's measured number through the deployed API is in the table above and
-> is re-measured after each model deploy.
+> as plain search, and a model-decided result still carries no site or query. Next: extend the site list
+> and real opt-in transcripts, then entity extraction. Re-measure after each model deploy.
 >
 > Re-measure after any change: `python scripts/eval_api.py https://<api>` scores the whole deployed system
 > (needs only the standard library); keep `data/heldout_eval.json` out of training so it stays honest.

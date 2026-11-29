@@ -64,9 +64,72 @@ func TestHybridParser_NonexistentModelDir(t *testing.T) {
 	}
 }
 
-func TestHybridParser_ConfidenceThreshold(t *testing.T) {
-	// Verify the threshold constant
-	if confidenceThreshold != 0.80 {
-		t.Errorf("threshold = %f, want 0.80", confidenceThreshold)
+// stubModel is a fixed-answer classifier so the combining policy can be tested without ONNX.
+type stubModel struct {
+	result *Result
+	calls  int
+}
+
+func (s *stubModel) Parse(string) *Result { s.calls++; return s.result }
+func (s *stubModel) IsLoaded() bool       { return true }
+
+func hybridWith(m *stubModel) *HybridParser {
+	return &HybridParser{rules: NewParser(), model: m}
+}
+
+func TestHybridParser_ModelDecidesWhenRulesAreOnlyGuessing(t *testing.T) {
+	// The rules fall back to "search" at 0.6; a low-confidence model answer must still win.
+	m := &stubModel{result: &Result{Action: "navigate", Confidence: 0.36}}
+	got := hybridWith(m).Parse("open my calendar")
+	if got.Action != "navigate" {
+		t.Errorf("action = %q, want the model's navigate", got.Action)
+	}
+}
+
+func TestHybridParser_ModelBeatsLooseRulesEvenWhenRulesAreConfident(t *testing.T) {
+	// "open twitter and find posts" matches a loose rule at 0.9 but the model knows better.
+	m := &stubModel{result: &Result{Action: "open-and-search", Confidence: 0.55}}
+	got := hybridWith(m).Parse("go to reddit and search for mechanical keyboards")
+	if got.Action != "open-and-search" {
+		t.Errorf("action = %q, want the model's open-and-search over the loose rule", got.Action)
+	}
+}
+
+func TestHybridParser_BrowserControlRulesAreFinal(t *testing.T) {
+	m := &stubModel{result: &Result{Action: "navigate", Confidence: 0.99}}
+	for _, phrase := range []string{"go back", "close tab", "scroll down"} {
+		got := hybridWith(m).Parse(phrase)
+		if got.Action != "browser-control" {
+			t.Errorf("%q: action = %q, want browser-control from the rules", phrase, got.Action)
+		}
+	}
+	if m.calls != 0 {
+		t.Errorf("model consulted %d times for precise browser-control commands, want 0", m.calls)
+	}
+}
+
+func TestHybridParser_AgreementKeepsRuleEntities(t *testing.T) {
+	m := &stubModel{result: &Result{Action: "navigate", Confidence: 0.97}}
+	got := hybridWith(m).Parse("open youtube")
+	if got.Action != "navigate" || got.Target == nil || *got.Target != "youtube" || got.ExecuteURL == "" {
+		t.Errorf("agreement dropped the rules' entities: %+v", got)
+	}
+	if got.Confidence != 0.97 {
+		t.Errorf("confidence = %v, want the stronger 0.97", got.Confidence)
+	}
+}
+
+func TestHybridParser_ModelFailureFallsBackToRules(t *testing.T) {
+	m := &stubModel{result: nil}
+	got := hybridWith(m).Parse("open youtube")
+	if got.Action != "navigate" {
+		t.Errorf("action = %q, want the rules' navigate when the model returns nothing", got.Action)
+	}
+}
+
+func TestHybridParser_RuleTrustConfidence(t *testing.T) {
+	// Browser-control rules score 0.9-0.95; the trust line must stay at or below that.
+	if ruleTrustConfidence > 0.90 {
+		t.Errorf("ruleTrustConfidence = %v; scroll rules (0.9) would no longer be trusted", ruleTrustConfidence)
 	}
 }

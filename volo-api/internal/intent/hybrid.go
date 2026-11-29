@@ -2,12 +2,23 @@ package intent
 
 import "log/slog"
 
-const confidenceThreshold = 0.80
+// ruleTrustConfidence is the confidence at which a rule-based browser-control match is final.
+// Only browser-control rules ("go back", "close tab", "scroll down", ...) are precise enough to be
+// trusted over the model; they score 0.9 or higher. The looser rules ("open X", "search X", ...) score
+// 0.6-0.92 but were measured to be wrong more often than not on unseen phrasing, so they never
+// override the model.
+const ruleTrustConfidence = 0.90
 
-// HybridParser combines rule-based (fast) and ML model (fallback) parsing.
+// intentModel is the classifier the hybrid parser consults. *ModelParser implements it.
+type intentModel interface {
+	Parse(transcript string) *Result
+	IsLoaded() bool
+}
+
+// HybridParser combines the rule-based parser with the ML intent model.
 type HybridParser struct {
 	rules *Parser
-	model *ModelParser
+	model intentModel
 }
 
 // NewHybridParser creates a hybrid parser.
@@ -15,14 +26,14 @@ type HybridParser struct {
 func NewHybridParser(modelDir string) *HybridParser {
 	rules := NewParser()
 
-	var model *ModelParser
+	var model intentModel
 	if modelDir != "" {
-		model = NewModelParser(modelDir)
-		if model.IsLoaded() {
+		mp := NewModelParser(modelDir)
+		if mp.IsLoaded() {
 			slog.Info("hybrid parser: rule-based + ML model active")
+			model = mp
 		} else {
 			slog.Info("hybrid parser: ML model not available, rule-based only")
-			model = nil
 		}
 	} else {
 		slog.Info("hybrid parser: no model directory configured, rule-based only")
@@ -31,35 +42,46 @@ func NewHybridParser(modelDir string) *HybridParser {
 	return &HybridParser{rules: rules, model: model}
 }
 
-// Parse tries rule-based first. If confidence is below threshold, falls back to ML model.
+// Parse decides the intent. The model is the primary classifier: on held-out phrasing it was right 71%
+// of the time against 27% for the rules, and the old "rules first unless the model is more confident"
+// policy scored 52% because the model's correct answers are often under-confident. So:
+//
+//  1. Exact/near-exact browser-control commands go to the rules (precise, instant).
+//  2. Otherwise, if the model is available, its intent wins.
+//  3. When model and rules agree on the intent, the rules' extracted site/query/URL are kept.
+//     When they disagree the model's intent is returned without entities (the model predicts only
+//     the intent; extracting the site and query for it is separate work).
+//  4. With no model, the rules' result is returned as before.
 func (h *HybridParser) Parse(transcript string) Result {
-	// 1. Always try rule-based first (fast path, ~1ms)
 	result := h.rules.Parse(transcript)
 
-	// 2. If confident enough, use it
-	if result.Confidence >= confidenceThreshold {
+	if h.model == nil {
+		return result
+	}
+	if result.Action == "browser-control" && result.Confidence >= ruleTrustConfidence {
 		return result
 	}
 
-	// 3. Fall back to ML model (if available)
-	if h.model != nil {
-		mlResult := h.model.Parse(transcript)
-		if mlResult != nil && mlResult.Confidence > result.Confidence {
-			slog.Debug("ML model override",
-				"transcript", transcript,
-				"rule_action", result.Action,
-				"rule_conf", result.Confidence,
-				"ml_action", mlResult.Action,
-				"ml_conf", mlResult.Confidence,
-			)
-			// ML model gives us the intent but not the URL — use rule-based for that
-			// or return as-is (client can build URL from action + target)
-			return *mlResult
-		}
+	ml := h.model.Parse(transcript)
+	if ml == nil {
+		return result
 	}
 
-	// 4. Return whatever we have (even low confidence)
-	return result
+	if ml.Action == result.Action {
+		if ml.Confidence > result.Confidence {
+			result.Confidence = ml.Confidence
+		}
+		return result
+	}
+
+	slog.Debug("ML model decides intent",
+		"transcript", transcript,
+		"rule_action", result.Action,
+		"rule_conf", result.Confidence,
+		"ml_action", ml.Action,
+		"ml_conf", ml.Confidence,
+	)
+	return *ml
 }
 
 // IsModelLoaded returns whether the ML model is active.

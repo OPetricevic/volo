@@ -30,8 +30,11 @@ type smoke struct {
 	origin string
 	client *http.Client
 	token  string
-	failed int
-	poll   time.Duration // health poll interval
+	// deviceID is the anonymous device to register. Empty = a fresh one per run (post-deploy checks);
+	// scheduled monitoring passes a fixed id so it does not create a new device every run.
+	deviceID string
+	failed   int
+	poll     time.Duration // health poll interval
 }
 
 func main() {
@@ -39,6 +42,7 @@ func main() {
 	origin := flag.String("origin", "", "browser Origin to test CORS with (e.g. chrome-extension://<id>); empty skips CORS checks")
 	wait := flag.Duration("wait", 0, "wait up to this long for /api/health to become healthy (use right after a deploy)")
 	timeout := flag.Duration("timeout", 10*time.Second, "per-request timeout")
+	deviceID := flag.String("device-id", "", "register this fixed anonymous device id instead of a new one each run (use for scheduled monitoring)")
 	allowWildcard := flag.Bool("allow-wildcard-cors", false, "do not fail when the API answers Access-Control-Allow-Origin: *")
 	flag.Parse()
 
@@ -47,10 +51,11 @@ func main() {
 		os.Exit(2)
 	}
 	s := &smoke{
-		base:   strings.TrimRight(*url, "/"),
-		origin: *origin,
-		client: &http.Client{Timeout: *timeout},
-		poll:   3 * time.Second,
+		base:     strings.TrimRight(*url, "/"),
+		origin:   *origin,
+		client:   &http.Client{Timeout: *timeout},
+		poll:     3 * time.Second,
+		deviceID: *deviceID,
 	}
 
 	fmt.Printf("Smoke test: %s\n\n", s.base)
@@ -101,7 +106,10 @@ func (s *smoke) run(allowWildcard bool) {
 	}
 
 	// Auth: anonymous device registration (exercises Postgres writes + JWT signing).
-	deviceID := fmt.Sprintf("smoke-%d", time.Now().UnixNano())
+	deviceID := s.deviceID
+	if deviceID == "" {
+		deviceID = fmt.Sprintf("smoke-%d", time.Now().UnixNano())
+	}
 	status, body, err := s.do("POST", "/api/v1/auth/device", "",
 		map[string]string{"device_id": deviceID, "device_name": "smoke-test", "platform": "smoke"}, nil)
 	var reg struct {
@@ -196,6 +204,7 @@ func (s *smoke) run(allowWildcard bool) {
 	}
 
 	s.checkSettingsRoundTrip()
+	s.checkClearHistory()
 
 	for _, path := range []string{"/api/v1/settings", "/api/v1/suggestions", "/api/v1/macros"} {
 		st, b, err := s.do("GET", path, s.token, nil, nil)
@@ -207,6 +216,20 @@ func (s *smoke) run(allowWildcard bool) {
 		default:
 			s.pass("GET " + path + " -> 200")
 		}
+	}
+}
+
+// checkClearHistory deletes the smoke device's history, so scheduled runs do not pile up rows,
+// and proves the clear endpoint works.
+func (s *smoke) checkClearHistory() {
+	status, body, err := s.do("DELETE", "/api/v1/history", s.token, nil, nil)
+	switch {
+	case err != nil:
+		s.fail("DELETE /history", err.Error())
+	case status != http.StatusOK:
+		s.fail("DELETE /history", fmt.Sprintf("HTTP %d: %s", status, trunc(body)))
+	default:
+		s.pass("DELETE /history -> cleared")
 	}
 }
 

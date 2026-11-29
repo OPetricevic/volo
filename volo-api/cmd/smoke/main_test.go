@@ -71,6 +71,11 @@ func (f *fakeAPI) handler() http.Handler {
 			write(w, 401, map[string]any{"error": "unauthorized"})
 			return
 		}
+		if r.Method == http.MethodDelete {
+			f.history = nil
+			write(w, 200, map[string]any{"data": map[string]string{"status": "cleared"}})
+			return
+		}
 		cmds := []map[string]string{}
 		if !f.dropHistory {
 			for _, t := range f.history {

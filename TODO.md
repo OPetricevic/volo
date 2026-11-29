@@ -31,7 +31,7 @@ Staging is fully wired and healthy (API, DNS, TLS, CORS, CI deploy, smoke test e
 - [ ] Test the installer end to end on a clean Windows machine/VM (optional-AI page, Ollama download, uninstall)
 
 ### Docs
-- [ ] Push `volo-docs` repo to GitHub + enable GitHub Pages; link it from the README
+- [x] Docs site live at https://opetricevic.github.io/volo-docs/ (repo `OPetricevic/volo-docs`, GitHub Pages from `main`); refreshed for 0.1.0 and themed like the landing page. Keep it in sync when the API/clients change
 
 ---
 

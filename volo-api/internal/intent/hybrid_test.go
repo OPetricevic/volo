@@ -133,3 +133,36 @@ func TestHybridParser_RuleTrustConfidence(t *testing.T) {
 		t.Errorf("ruleTrustConfidence = %v; scroll rules (0.9) would no longer be trusted", ruleTrustConfidence)
 	}
 }
+
+func TestHybridParser_ModelDecidedIntentGetsEntities(t *testing.T) {
+	m := &stubModel{result: &Result{Action: "open-and-search", Confidence: 0.7}}
+	got := hybridWith(m).Parse("hunt for documentaries on hulu")
+	if got.Action != "open-and-search" || deref(got.Target) != "hulu" || deref(got.Query) != "documentaries" {
+		t.Fatalf("entities missing: %+v target=%q query=%q", got, deref(got.Target), deref(got.Query))
+	}
+	if got.ExecuteURL != "https://www.hulu.com/search?q=documentaries" {
+		t.Errorf("url = %q", got.ExecuteURL)
+	}
+	if got.Confidence != 0.7 {
+		t.Errorf("confidence = %v, want the model's 0.7", got.Confidence)
+	}
+}
+
+func TestHybridParser_ModelIntentStaysEvenWhenNoSiteIsFound(t *testing.T) {
+	// The model says navigate; extraction cannot know the site, but the intent must not change.
+	m := &stubModel{result: &Result{Action: "navigate", Confidence: 0.6}}
+	got := hybridWith(m).Parse("take me to kayak")
+	if got.Action != "navigate" || deref(got.Target) != "kayak" {
+		t.Errorf("got %+v target=%q", got, deref(got.Target))
+	}
+}
+
+func TestHybridParser_AgreementWithFallbackRulesUsesExtractor(t *testing.T) {
+	// Rules only fell back to a plain search (0.6), so the model's agreement is not a reason to keep
+	// their query, which still contains the request words.
+	m := &stubModel{result: &Result{Action: "search", Confidence: 0.9}}
+	got := hybridWith(m).Parse("tell me about the roman empire")
+	if deref(got.Query) != "the roman empire" {
+		t.Errorf("query = %q, want the request words stripped", deref(got.Query))
+	}
+}

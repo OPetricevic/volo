@@ -9,6 +9,11 @@ import "log/slog"
 // override the model.
 const ruleTrustConfidence = 0.90
 
+// ruleAgreeConfidence is the confidence a rule match needs for its extracted site/query to be kept when
+// the model agrees with it. The rules' 0.6 default is just "treat it as a search", so below this the
+// extractor does the entity work instead.
+const ruleAgreeConfidence = 0.80
+
 // intentModel is the classifier the hybrid parser consults. *ModelParser implements it.
 type intentModel interface {
 	Parse(transcript string) *Result
@@ -48,9 +53,10 @@ func NewHybridParser(modelDir string) *HybridParser {
 //
 //  1. Exact/near-exact browser-control commands go to the rules (precise, instant).
 //  2. Otherwise, if the model is available, its intent wins.
-//  3. When model and rules agree on the intent, the rules' extracted site/query/URL are kept.
-//     When they disagree the model's intent is returned without entities (the model predicts only
-//     the intent; extracting the site and query for it is separate work).
+//  3. When model and rules agree on the intent and the rules were confident, the rules' site/query/URL
+//     are kept. Otherwise (they disagree, or the rules were only falling back to a plain search) the
+//     model's intent is kept and extractEntities fills in the site, query and URL (extract.go). The
+//     model's intent is authoritative: extraction only supplies details, even when it finds no site.
 //  4. With no model, the rules' result is returned as before.
 func (h *HybridParser) Parse(transcript string) Result {
 	result := h.rules.Parse(transcript)
@@ -67,7 +73,7 @@ func (h *HybridParser) Parse(transcript string) Result {
 		return result
 	}
 
-	if ml.Action == result.Action {
+	if ml.Action == result.Action && result.Confidence >= ruleAgreeConfidence {
 		if ml.Confidence > result.Confidence {
 			result.Confidence = ml.Confidence
 		}
@@ -81,7 +87,10 @@ func (h *HybridParser) Parse(transcript string) Result {
 		"ml_action", ml.Action,
 		"ml_conf", ml.Confidence,
 	)
-	return *ml
+	res := extractEntities(ml.Action, transcript)
+	res.Action = ml.Action
+	res.Confidence = ml.Confidence
+	return res
 }
 
 // IsModelLoaded returns whether the ML model is active.

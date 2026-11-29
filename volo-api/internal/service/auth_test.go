@@ -2,6 +2,7 @@ package service
 
 import (
 	"testing"
+	"time"
 )
 
 func TestHashToken_Deterministic(t *testing.T) {
@@ -76,5 +77,26 @@ func TestForgotPassword_EmptyTokenStillHashes(t *testing.T) {
 	hash := hashToken("")
 	if len(hash) != 64 {
 		t.Errorf("empty token hash length = %d, want 64", len(hash))
+	}
+}
+
+func TestCacheTTL_BoundsHowLongARevokedSessionKeepsWorking(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name    string
+		expires time.Time
+		want    time.Duration
+	}{
+		{"30 day session is capped", now.Add(30 * 24 * time.Hour), sessionCacheTTL},
+		{"session about to expire is not cached past its expiry", now.Add(10 * time.Second), 10 * time.Second},
+		{"expired session is not cached", now.Add(-time.Second), -time.Second},
+	}
+	for _, c := range cases {
+		if got := cacheTTL(c.expires, now); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+	if sessionCacheTTL > 5*time.Minute {
+		t.Errorf("sessionCacheTTL = %v; revocation would take too long to apply", sessionCacheTTL)
 	}
 }

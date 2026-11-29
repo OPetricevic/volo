@@ -36,7 +36,8 @@ func NewMacroRepository(pool *pgxpool.Pool) *MacroRepository {
 	return &MacroRepository{pool: pool}
 }
 
-const maxFreeMacros = 10
+// MaxFreeMacros is the per-user macro cap; the API reports it as `limit` so clients and the server agree.
+const MaxFreeMacros = 10
 
 // List returns all active macros for a user.
 func (r *MacroRepository) List(ctx context.Context, userID string) ([]Macro, error) {
@@ -105,8 +106,8 @@ func (r *MacroRepository) Create(ctx context.Context, userID, triggerPhrase, nam
 	if err != nil {
 		return nil, fmt.Errorf("repository.Macro.Create → Count: %w", err)
 	}
-	if count >= maxFreeMacros {
-		return nil, fmt.Errorf("repository.Macro.Create: macro limit reached (max %d for free tier)", maxFreeMacros)
+	if count >= MaxFreeMacros {
+		return nil, fmt.Errorf("repository.Macro.Create: macro limit reached (max %d for free tier)", MaxFreeMacros)
 	}
 
 	actionsJSON, err := json.Marshal(actions)

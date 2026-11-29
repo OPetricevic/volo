@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { LINKS, primaryDownload } from "../config";
 import voloLogo from "../assets/logo_transparent_white.png";
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const download = useMemo(() => primaryDownload(typeof navigator === "undefined" ? "" : navigator.userAgent), []);
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 px-4 pt-4">
@@ -32,20 +34,16 @@ export function Nav() {
           <a href="#features" className="hover:text-white/80 transition-colors">Features</a>
           <a href="#how-it-works" className="hover:text-white/80 transition-colors">How it works</a>
           <a href="https://github.com/OPetricevic/volo" className="hover:text-white/80 transition-colors">GitHub</a>
-          <a href="https://github.com/OPetricevic/volo#readme" className="hover:text-white/80 transition-colors">Docs</a>
+          <a href={LINKS.docs} className="hover:text-white/80 transition-colors">Docs</a>
         </div>
 
         {/* CTA + Mobile toggle */}
         <div className="flex items-center gap-3">
           <a
-            href="#download"
-            className="hidden sm:inline-flex px-5 py-2 rounded-xl text-[13px] font-medium text-white/80 hover:text-white transition-all"
-            style={{
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '0.8px solid rgba(255, 255, 255, 0.08)',
-            }}
+            href={download.href}
+            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-[13px] font-semibold text-[#060609] bg-white hover:shadow-[0_0_24px_rgba(255,255,255,0.18)] transition-all"
           >
-            Get Volo
+            {download.kind === "windows" ? "Download" : download.label}
           </a>
 
           {/* Mobile hamburger */}
@@ -85,6 +83,7 @@ export function Nav() {
         >
           <a href="#features" onClick={() => setOpen(false)} className="text-sm text-white/50 hover:text-white/90 transition py-1">Features</a>
           <a href="#how-it-works" onClick={() => setOpen(false)} className="text-sm text-white/50 hover:text-white/90 transition py-1">How it works</a>
+          <a href={LINKS.docs} onClick={() => setOpen(false)} className="text-sm text-white/50 hover:text-white/90 transition py-1">Docs</a>
           <a href="#download" onClick={() => setOpen(false)} className="text-sm text-white/50 hover:text-white/90 transition py-1">Download</a>
           <a
             href="#download"

@@ -91,3 +91,23 @@ func TestLoad_AutoMigrate(t *testing.T) {
 	}
 	os.Unsetenv("VOLO_AUTO_MIGRATE")
 }
+
+func TestLoad_AccountRetentionDays(t *testing.T) {
+	cases := []struct {
+		env  string
+		want int
+	}{
+		{"", 30},     // default
+		{"90", 90},   // custom
+		{"0", 0},     // disabled
+		{"-5", 30},   // invalid -> default
+		{"abc", 30},  // invalid -> default
+		{" 14 ", 14}, // trimmed
+	}
+	for _, c := range cases {
+		t.Setenv("VOLO_ACCOUNT_RETENTION_DAYS", c.env)
+		if got := Load().AccountRetentionDays; got != c.want {
+			t.Errorf("VOLO_ACCOUNT_RETENTION_DAYS=%q -> %d, want %d", c.env, got, c.want)
+		}
+	}
+}

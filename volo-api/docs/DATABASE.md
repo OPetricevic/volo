@@ -163,3 +163,11 @@ changes backward compatible for one release so a rollback to the previous image 
 | patterns | user_id, frequency DESC | Top patterns |
 | audit_logs | user_id, created_at DESC | User audit trail |
 | audit_logs | action, created_at DESC | Action-based queries |
+
+## Account erasure
+
+`DELETE /api/v1/auth/account` soft-deletes (`users.deleted_at`). A background job (`internal/purge`,
+daily, advisory-locked so several instances do not collide) permanently deletes users deactivated
+longer than `VOLO_ACCOUNT_RETENTION_DAYS` (default 30; `0` disables). Child tables cascade from
+`users`; `audit_logs` has no cascade, so its rows are de-identified first (user id, IP, user agent and
+metadata cleared) and kept. The job runs inside one transaction, so a failure leaves nothing half-erased.

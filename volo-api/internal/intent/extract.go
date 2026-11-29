@@ -123,8 +123,9 @@ var siteRegistry = []siteInfo{
 }
 
 var (
-	siteRE     *regexp.Regexp
-	siteByName = map[string]*siteInfo{}
+	siteRE       *regexp.Regexp
+	siteSearchRE *regexp.Regexp
+	siteByName   = map[string]*siteInfo{}
 )
 
 func init() {
@@ -138,7 +139,19 @@ func init() {
 	}
 	// longest first so "google maps" wins over "google", "apple music" over nothing, "the bbc" over "bbc"
 	sort.Slice(names, func(i, j int) bool { return len(names[i]) > len(names[j]) })
-	siteRE = regexp.MustCompile(`\b(` + strings.Join(names, "|") + `)\b`)
+	alt := strings.Join(names, "|")
+	siteRE = regexp.MustCompile(`\b(` + alt + `)\b`)
+	// Phrasings that name a known site as the place to search, so unambiguous that a plain-search verdict
+	// from the model is overridden: "search wikipedia for X", "hacker news search for X", "look up X on bbc".
+	// A bare "<site> <words>" is NOT included: "amazon river length" is a search, not a search on Amazon.
+	siteSearchRE = regexp.MustCompile(`^(?:(?:search|check|browse|look on|look at)\s+(?:the\s+)?(?:` + alt + `)\s+for\s+\S.*` +
+		`|(?:` + alt + `)\s+search\b.*` +
+		`|(?:search for|search|look up|find|look for)\s+.+\s+(?:on|at|in)\s+(?:the\s+)?(?:` + alt + `))$`)
+}
+
+// looksLikeSiteSearch reports whether the transcript explicitly asks to search on a known site.
+func looksLikeSiteSearch(transcript string) bool {
+	return siteSearchRE.MatchString(stripFillers(normalizeText(transcript)))
 }
 
 var (
@@ -345,6 +358,9 @@ func init() {
 // splitSite finds the site mention and returns it with the text left after removing it.
 func splitSite(text string) (*siteInfo, string, string) {
 	if s, start, end := findSiteMention(text); s != nil {
+		if strings.HasSuffix(text[:start], "my ") { // "my spotify": the possessive is not part of the query
+			start -= len("my ")
+		}
 		rest := strings.TrimSpace(spaceRE.ReplaceAllString(text[:start]+" "+text[end:], " "))
 		return s, s.name, rest
 	}
@@ -390,7 +406,7 @@ func extractOpenAndSearch(text string) Result {
 
 // ─── open-and-play ────────────────────────────────────────────────────────
 
-var playFrameRE = regexp.MustCompile(`^(?:(?:open|go to|and|then|play me|play|put on|put|turn on|start up|start playing|start|queue up|queue|stream|let's hear|let's listen to|i want to listen to|i wanna hear|i feel like listening to|i feel like hearing|hearing|i'd like to hear|throw on|spin|fire up|blast|get|let|can we get|can we|something like|something|some|on|at|in|from|to listen to|listening to|listen to|hear)\s+)+`)
+var playFrameRE = regexp.MustCompile(`^(?:(?:open|go to|pull up|bring up|and|then|play me|play|put on|put|turn on|start up|start playing|start|queue up|queue|stream|let's hear|let's listen to|i want to listen to|i wanna hear|i feel like listening to|i feel like hearing|hearing|i'd like to hear|throw on|spin|fire up|blast|get|let|can we get|can we|something like|something|some|on|at|in|from|to listen to|listening to|listen to|hear)\s+)+`)
 
 var playTailRE = regexp.MustCompile(`\s+(?:going|playing|on|roll|rolling|please)$`)
 

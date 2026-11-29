@@ -166,3 +166,23 @@ func TestHybridParser_AgreementWithFallbackRulesUsesExtractor(t *testing.T) {
 		t.Errorf("query = %q, want the request words stripped", deref(got.Query))
 	}
 }
+
+func TestHybridParser_ExplicitSiteSearchOverridesPlainSearchVerdict(t *testing.T) {
+	m := &stubModel{result: &Result{Action: "search", Confidence: 0.95}}
+	for _, phrase := range []string{
+		"search wikipedia for the apollo program",
+		"hacker news search for rust",
+		"look up the weather forecast on bbc",
+	} {
+		got := hybridWith(m).Parse(phrase)
+		if got.Action != "open-and-search" || got.Target == nil {
+			t.Errorf("%q: got action=%s target=%q, want open-and-search on a known site", phrase, got.Action, deref(got.Target))
+		}
+	}
+	// ordinary searches that merely mention a site-like word stay searches
+	for _, phrase := range []string{"amazon river length", "who founded amazon", "what is the best search engine", "search for hotels near the airport"} {
+		if got := hybridWith(m).Parse(phrase); got.Action != "search" {
+			t.Errorf("%q: action = %s, want search", phrase, got.Action)
+		}
+	}
+}

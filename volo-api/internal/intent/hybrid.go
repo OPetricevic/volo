@@ -73,7 +73,14 @@ func (h *HybridParser) Parse(transcript string) Result {
 		return result
 	}
 
-	if ml.Action == result.Action && result.Confidence >= ruleAgreeConfidence {
+	// The model sometimes calls "search wikipedia for X" a plain search; naming a known site as the place
+	// to search is explicit enough to override that (extract.go, looksLikeSiteSearch).
+	action := ml.Action
+	if action == "search" && looksLikeSiteSearch(transcript) {
+		action = "open-and-search"
+	}
+
+	if action == result.Action && result.Confidence >= ruleAgreeConfidence {
 		if ml.Confidence > result.Confidence {
 			result.Confidence = ml.Confidence
 		}
@@ -87,8 +94,8 @@ func (h *HybridParser) Parse(transcript string) Result {
 		"ml_action", ml.Action,
 		"ml_conf", ml.Confidence,
 	)
-	res := extractEntities(ml.Action, transcript)
-	res.Action = ml.Action
+	res := extractEntities(action, transcript)
+	res.Action = action
 	res.Confidence = ml.Confidence
 	return res
 }

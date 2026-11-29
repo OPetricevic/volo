@@ -96,6 +96,7 @@ var devEntityCases = []entityCase{
 	{"open-and-play", "open last fm and play my top tracks", "last fm", "my top tracks"},
 	{"open-and-play", "get a podcast about space going", "youtube", "podcast about space"},
 	{"open-and-play", "I feel like hearing some bach", "youtube", "bach"},
+	{"open-and-play", "pull up my spotify and put on some jazz", "spotify", "jazz"}, // from the staging spot check
 	{"open-and-play", "i feel like listening to some opera", "youtube", "opera"}, // failed on the first fresh run
 	{"open-and-play", "put the beatles on", "youtube", "beatles"},
 	{"open-and-play", "play acoustic covers on soundcloud", "soundcloud", "acoustic covers"},

@@ -22,6 +22,22 @@ import (
 
 const tokenExpiry = 30 * 24 * time.Hour // 30 days
 
+// sessionCacheTTL bounds how long a validated session is trusted from Redis without re-checking the
+// database. Revoking sessions (logout-all, password reset, account deletion) updates the database but
+// cannot enumerate cache keys, so this is also the longest a revoked token keeps working: seconds, not
+// the token's 30-day lifetime.
+const sessionCacheTTL = time.Minute
+
+// cacheTTL is how long to cache a session that expires at expiresAt: at most sessionCacheTTL, and never
+// past the session's own expiry. A non-positive result means "do not cache".
+func cacheTTL(expiresAt, now time.Time) time.Duration {
+	ttl := expiresAt.Sub(now)
+	if ttl > sessionCacheTTL {
+		ttl = sessionCacheTTL
+	}
+	return ttl
+}
+
 type AuthService struct {
 	repos *repository.Repositories
 	rdb   *redis.Client
@@ -260,8 +276,8 @@ func (s *AuthService) ValidateToken(ctx context.Context, tokenStr string) (strin
 		return "", fmt.Errorf("service.Auth.ValidateToken: session not found or revoked")
 	}
 
-	// Cache in Redis (TTL = remaining session time)
-	ttl := time.Until(session.ExpiresAt)
+	// Cache in Redis briefly (see sessionCacheTTL)
+	ttl := cacheTTL(session.ExpiresAt, time.Now())
 	if ttl > 0 {
 		s.rdb.Set(ctx, "session:"+hash, userID, ttl)
 	}
@@ -284,7 +300,8 @@ func (s *AuthService) LogoutAll(ctx context.Context, userID string) error {
 	if err := s.repos.Session.RevokeAllForUser(ctx, userID); err != nil {
 		return fmt.Errorf("service.Auth.LogoutAll: %w", err)
 	}
-	// Note: Redis cache entries will expire naturally
+	// Cached sessions are not deleted here (keys are per token); they stop being trusted within
+	// sessionCacheTTL.
 	return nil
 }
 

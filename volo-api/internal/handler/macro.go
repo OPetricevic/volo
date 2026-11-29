@@ -32,7 +32,7 @@ func (h *Handlers) ListMacros(w http.ResponseWriter, r *http.Request) {
 	h.respond(w, http.StatusOK, model.Response{
 		Data: map[string]interface{}{
 			"macros": macros,
-			"limit":  3,
+			"limit":  repository.MaxFreeMacros,
 			"count":  len(macros),
 		},
 	})

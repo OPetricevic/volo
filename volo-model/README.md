@@ -27,8 +27,23 @@ export VOLO_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so   # or onnxruntime.dll
 CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 ```
 
-> Note: the default dataset is small and templated, so the 100% eval accuracy it reports is not a
-> real-world measure. Add real voice-command transcripts to `data/` and retrain before relying on it.
+> **Read this before trusting the model.** The default dataset is small and templated, so its 100% on
+> `data/eval.json` means nothing. `data/heldout_eval.json` holds 100 hand-written phrasings that avoid
+> the training templates; scoring the shipped model on it (2026-11-29):
+>
+> | Setup | Held-out accuracy |
+> |---|---|
+> | Rule parser only | 27% |
+> | ONNX model only | **71%** (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20) |
+> | Deployed hybrid (rules first, model overrides only if *more confident* than the rules) | 52% |
+>
+> The model is under-confident (a correct "close tab" scores 0.50), so it rarely beats the rules' default
+> 0.6 and its correct answers are discarded; and when the rules claim >= 0.8 confidence they are wrong 10
+> times out of 18. Fixing this needs more and more varied training data **and** a way to get the site/query
+> when the model decides the intent (it returns only an intent, so it cannot simply replace the rules).
+>
+> Re-measure after any change: `python scripts/eval_api.py https://<api>` scores the whole deployed system
+> (needs only the standard library); keep `data/heldout_eval.json` out of training so it stays honest.
 
 ## Quick Start (Docker — recommended)
 

@@ -14,6 +14,7 @@ import (
 	"github.com/volo/volo-api/internal/handler"
 	"github.com/volo/volo-api/internal/middleware"
 	"github.com/volo/volo-api/internal/migrate"
+	"github.com/volo/volo-api/internal/purge"
 	"github.com/volo/volo-api/internal/repository"
 	"github.com/volo/volo-api/internal/service"
 	"github.com/volo/volo-api/migrations"
@@ -72,6 +73,15 @@ func main() {
 		cancelMig()
 	} else {
 		slog.Warn("auto-migrate disabled (VOLO_AUTO_MIGRATE=false): schema is not being managed")
+	}
+
+	// Permanently erase accounts that were deactivated more than VOLO_ACCOUNT_RETENTION_DAYS ago.
+	purgeCtx, stopPurge := context.WithCancel(context.Background())
+	defer stopPurge()
+	if cfg.AccountRetentionDays > 0 {
+		go purge.Run(purgeCtx, pool, time.Duration(cfg.AccountRetentionDays)*24*time.Hour, 24*time.Hour)
+	} else {
+		slog.Warn("account purge disabled (VOLO_ACCOUNT_RETENTION_DAYS=0): deactivated accounts are kept forever")
 	}
 
 	// Redis

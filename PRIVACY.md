@@ -46,8 +46,10 @@ contains no advertising or third-party analytics.
 
 - **Delete your account** — available through the API (`DELETE /api/v1/auth/account`, see
   `volo-api/docs/AUTH.md`). Your account is deactivated immediately and you are signed out of every
-  device. Account data is currently **retained in deactivated form** (it is not yet automatically
-  erased). To have it permanently erased, open an issue or contact the operator.
+  device. After a **30-day grace period** (configurable by the operator) the account and everything
+  attached to it (credentials, devices, sessions, command history, macros, tokens) is permanently
+  erased by a daily job. Security audit-log entries are kept but de-identified (no user id, IP
+  address, user agent or metadata). Need it erased sooner? Open an issue.
 - **Clear your command history** — available via the API (`DELETE /api/v1/history`).
 - **Use Volo without an account** — core voice commands work without signing in; nothing is synced.
 - **Uninstall** — removes everything stored locally.

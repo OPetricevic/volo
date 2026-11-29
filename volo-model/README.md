@@ -63,9 +63,15 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent
 > 14/15, navigate 11/15, open-and-play 14/15, open-and-search 12/15, search 15/15). The 88% is the number
 > to trust.
 >
+> After entity extraction and a narrow override for explicit "search <site> for X" phrasings (both in the
+> Go API, not the model) the deployed numbers are **98/100** on `heldout_eval.json` and **67/75 = 89%** on
+> `heldout2_eval.json`. The override was written after seeing the first set's misses, so that gain is
+> partly tuned; the 89% is still the number to trust.
+>
 > Remaining misses are mostly sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha...) read
-> as plain search, and a model-decided result still carries no site or query. Next: extend the site list
-> and real opt-in transcripts, then entity extraction. Re-measure after each model deploy.
+> as plain search, and verbs it never saw in training ("swing by", "hop on"). Model-decided results now
+> carry a site, query and URL (see `volo-api/docs/INTENT_PARSER.md`). Next: more verb and site variety in
+> the training data, and real opt-in transcripts. Re-measure after each model deploy.
 >
 > Re-measure after any change: `python scripts/eval_api.py https://<api>` scores the whole deployed system
 > (needs only the standard library); keep `data/heldout_eval.json` out of training so it stays honest.

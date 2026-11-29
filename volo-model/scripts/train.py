@@ -62,6 +62,13 @@ def load_data():
         train_data = json.load(f)
     with open(DATA_DIR / "eval.json") as f:
         eval_data = json.load(f)
+    # Extra, more varied phrasings (python scripts/generate_extra.py). Optional: absent files are skipped.
+    # The held-out sets (heldout_eval.json, heldout2_eval.json) are never loaded here.
+    for name, target in (("extra_train.json", train_data), ("extra_eval.json", eval_data)):
+        extra = DATA_DIR / name
+        if extra.exists():
+            with open(extra) as f:
+                target.extend(json.load(f))
 
     print(f"Loaded {len(train_data)} train, {len(eval_data)} eval examples")
     return train_data, eval_data

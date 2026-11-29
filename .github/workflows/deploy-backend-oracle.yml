@@ -83,12 +83,12 @@ jobs:
       # intent.onnx is gitignored (64 MB), so CI downloads it from a GitHub Release and
       # verifies its checksum. A missing model must FAIL the deploy: otherwise the API
       # silently falls back to rules-only parsing. Publish it once with:
-      #   gh release create model-0.1.0 --prerelease volo-api/models/intent.onnx volo-api/models/intent.onnx.sha256
+      #   gh release create model-0.2.0 --prerelease volo-api/models/intent.onnx volo-api/models/intent.onnx.sha256
       - name: Fetch ONNX model
         if: ${{ env.ROLLBACK_TAG == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          MODEL_TAG: ${{ vars.MODEL_RELEASE_TAG || 'model-0.1.0' }}
+          MODEL_TAG: ${{ vars.MODEL_RELEASE_TAG || 'model-0.2.0' }}
         run: |
           if ! gh release download "${MODEL_TAG}" --repo "${GITHUB_REPOSITORY}" \
                 --pattern intent.onnx --pattern intent.onnx.sha256 --dir volo-api/models; then

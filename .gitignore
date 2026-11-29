@@ -35,4 +35,4 @@ Thumbs.db
 /volo-model/models/onnx-export/
 /volo-model/models/onnx-quantized/
 /volo-model/models/*.onnx
-/volo-model/data/
+# volo-model/data/ is tracked on purpose: it is small and holds the held-out test sets and the generated training data.

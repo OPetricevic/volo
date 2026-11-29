@@ -7,7 +7,7 @@
 ## Overview
 
 Volo uses a **hybrid intent parser**:
-1. **DistilBERT ONNX model** (~8ms) — decides the intent (71% on held-out phrasing, versus 27% for the rules)
+1. **DistilBERT ONNX model** (~8ms) — decides the intent (model 0.2.0: 95% on held-out phrasing and 88% on a set of unseen sites and frames, versus 27% for the rules)
 2. **Rule-based parser** (~1ms) — exact browser-control commands are final; elsewhere it supplies the site/query when it agrees with the model, and it decides alone when no model is loaded
 
 The model classifies voice transcripts into 5 intents:

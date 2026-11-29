@@ -262,7 +262,7 @@ func (h *HybridParser) Parse(transcript string) Result {
 }
 ```
 
-**Why model-first.** On 100 unseen hand-written phrasings the rules alone were right 27% of the time and the model 71%. The earlier policy (rules first; the model only if more confident than the rules) scored 52%: the model is under-confident, so its correct answers lost to the rules' default 0.6, and the loose rules ("open X") claimed 0.9 while being wrong more often than right. The model-first policy scores 71% on the deployed API (see `volo-model/README.md`). Re-measure after any change with `python volo-model/scripts/eval_api.py https://<api>`.
+**Why model-first.** On 100 unseen hand-written phrasings the rules alone were right 27% of the time and the model 71%. The earlier policy (rules first; the model only if more confident than the rules) scored 52%: the model is under-confident, so its correct answers lost to the rules' default 0.6, and the loose rules ("open X") claimed 0.9 while being wrong more often than right. The model-first policy scored 71% on the deployed API with model 0.1.0; after the 2026-11-29 retrain (model 0.2.0) the deployed system scores 96% on that set and 88% on a second, cleaner one (see `volo-model/README.md`). Re-measure after any change with `python volo-model/scripts/eval_api.py https://<api>`.
 
 ---
 

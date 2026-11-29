@@ -55,7 +55,7 @@ npm test
 ## Key Features
 
 - Chat with Volo AI about your search history (local Ollama + Gemma 2B)
-- Voice commands (same as extension — "Hey Volo, open YouTube")
+- Dictation: a microphone button in the chat (Ctrl+Shift+V) turns speech into text locally with Whisper tiny.en (no audio leaves the PC; first use downloads a 42 MB model). Voice commands that open sites and play music live in the browser extension; the desktop app cannot drive the browser
 - Command history view with search/filter
 - Settings (mic mode, API connection, Ollama status)
 - System tray (minimize to tray, global hotkey Ctrl+Shift+V)

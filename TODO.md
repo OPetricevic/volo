@@ -57,7 +57,7 @@ Staging is fully wired and healthy (API, DNS, TLS, CORS, CI deploy, smoke test e
 ### Desktop
 - [x] The session token now lives in the main process, encrypted with `safeStorage` (DPAPI); the renderer never sees it. Verified in real Electron against staging (token encrypted on disk, restart reuses the device)
 - [x] Settings: mic mode saves to the API; account buttons are disabled ("soon") instead of doing nothing; fake sidebar conversations replaced with your real recent commands; dead Search / Voice Log buttons removed
-- [ ] Still open: real sign-in/sync (needs Google OAuth credentials and the extension/desktop flow), and the desktop has no voice input yet
+- [ ] Still open: real sign-in/sync (needs Google OAuth credentials and the extension/desktop flow), and dictation (mic button in the history chat, local Whisper tiny.en) is built but has only been tested with synthesized speech, never with a real microphone in the app: **you:** open the chat, press the mic, ask a question (first use downloads 42 MB)
 
 ### Operations (staging)
 - [x] `staging-monitor.yml`: smoke test every 15 min (fixed device id, clears its own history)

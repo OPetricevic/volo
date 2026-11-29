@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { config } from "../config";
 import { apiFetch } from "../api";
+import { useDictation } from "../useDictation";
+import type { DictationState } from "../dictation";
 import voloLogo from "../assets/logo_transparent_white.png";
 
 interface Message {
@@ -14,6 +16,7 @@ export function ChatView() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dictation = useDictation((text) => setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text)));
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -21,11 +24,9 @@ export function ChatView() {
 
   useEffect(() => {
     if (!window.volo?.onActivateVoice) return;
-    const cleanup = window.volo.onActivateVoice(() => {
-      console.log("[Volo] Voice activated via hotkey");
-    });
-    return cleanup;
-  }, []);
+    // Ctrl+Shift+V: start or stop dictating into the message box
+    return window.volo.onActivateVoice(() => void dictation.toggle());
+  }, [dictation]);
 
   async function handleSend() {
     const text = input.trim();
@@ -59,7 +60,7 @@ export function ChatView() {
 
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: reply.trim() }]);
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: 'Volo AI is not available. Make sure Ollama is running locally.\n\nVoice commands still work - say "Hey Volo" followed by a command.' }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: 'Volo AI is not available. Make sure Ollama is running locally.\n\nVoice commands still work in the Volo browser extension.' }]);
     }
 
     setLoading(false);
@@ -97,7 +98,17 @@ export function ChatView() {
       <div className="border-t border-[var(--border)] bg-[var(--chat)]">
         <div className="max-w-[720px] mx-auto px-6 py-4">
           <div className="flex items-end bg-[var(--input)] rounded-xl px-4 py-3 border border-[var(--border)] focus-within:border-[rgba(255,255,255,0.1)] transition">
-            <button className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--border)] text-[var(--text-faint)] hover:text-[var(--text-muted)] transition shrink-0 mb-0.5" aria-label="Voice">
+            <button
+              onClick={() => void dictation.toggle()}
+              disabled={dictation.state.kind === "working"}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition shrink-0 mb-0.5 ${
+                dictation.state.kind === "recording"
+                  ? "bg-red-500/20 text-red-400 animate-pulse"
+                  : "hover:bg-[var(--border)] text-[var(--text-faint)] hover:text-[var(--text-muted)] disabled:opacity-40"
+              }`}
+              aria-label={dictation.state.kind === "recording" ? "Stop dictation" : "Dictate"}
+              title="Dictate your question. The first use downloads a 42 MB speech model; your audio stays on this computer."
+            >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 1a3 3 0 0 0-3 3v4a3 3 0 1 0 6 0V4a3 3 0 0 0-3-3zM3.5 7.5a.75.75 0 0 1 .75.75A3.75 3.75 0 0 0 8 12a3.75 3.75 0 0 0 3.75-3.75.75.75 0 0 1 1.5 0A5.25 5.25 0 0 1 8.75 13.4v1.35h1.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5h1.5V13.4A5.25 5.25 0 0 1 2.75 8.25a.75.75 0 0 1 .75-.75z"/>
               </svg>
@@ -119,12 +130,24 @@ export function ChatView() {
               <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M7 1v12M3 5l4-4 4 4"/></svg>
             </button>
           </div>
-          <p className="text-[11px] text-[var(--text-faint)] mt-2 text-center">
-            Volo can make mistakes - Ctrl+Shift+V for voice
-          </p>
+          <DictationStatus state={dictation.state} />
         </div>
       </div>
     </div>
+  );
+}
+
+function DictationStatus({ state }: { state: DictationState }) {
+  const base = "text-[11px] mt-2 text-center";
+  if (state.kind === "recording") {
+    return <p className={`${base} text-red-400`}>Listening… click the microphone (or press Ctrl+Shift+V) to stop</p>;
+  }
+  if (state.kind === "working") return <p className={`${base} text-[var(--text-muted)]`}>{state.message}</p>;
+  if (state.kind === "error") return <p className={`${base} text-red-400`} role="alert">{state.message}</p>;
+  return (
+    <p className={`${base} text-[var(--text-faint)]`}>
+      Volo can make mistakes - Ctrl+Shift+V to dictate
+    </p>
   );
 }
 
@@ -136,7 +159,7 @@ function EmptyState() {
       </div>
       <h2 className="text-xl font-semibold text-[var(--text)] mb-2">How can I help?</h2>
       <p className="text-[14px] text-[var(--text-muted)] max-w-sm">
-        Ask about your browsing history, or give me a voice command. Try "What did I search today?" or say "Hey Volo, open YouTube".
+        Ask about your browsing history by typing or with the microphone. Try "What did I search today?" Voice commands that open sites and play music work in the Volo browser extension.
       </p>
     </div>
   );
